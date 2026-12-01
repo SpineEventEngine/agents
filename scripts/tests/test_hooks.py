@@ -30,6 +30,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPTS = REPO / "scripts"
+VERSION_BUMPED = REPO / "skills" / "version-bumped" / "scripts" / "version-bumped.sh"
 YEAR = str(dt.date.today().year)
 REQUIRED_TOOLS = ("bash", "git", "jq", "python3")
 STALE_SHA = "5cf2979100000000000000000000000000000000"
@@ -185,7 +186,8 @@ class Fixture:
 
 def isolated_env(home: Path) -> dict[str, str]:
     env = {key: value for key, value in os.environ.items()
-           if key not in ("CLAUDE_PROJECT_DIR", "CDPATH") and not key.startswith("GIT_")}
+           if key not in ("CLAUDE_PROJECT_DIR", "CDPATH")
+           and not key.startswith(("GIT_", "VERSION_BUMPED_"))}
     env.update({
         "HOME": str(home),
         "GIT_CONFIG_NOSYSTEM": "1",
@@ -236,6 +238,10 @@ def stamp(path: Path) -> tuple[str, str] | None:
     """The (year, holder) of the file's copyright line."""
     match = re.search(r"Copyright (\d{4}),? (\w+)", path.read_text(encoding="utf-8"))
     return (match.group(1), match.group(2)) if match else None
+
+
+def version_line(version: str) -> str:
+    return f'extra.set("versionToPublish", "{version}")\n'
 
 
 def bash_input(command: str, cwd: Path | None = None) -> dict:
@@ -1016,6 +1022,132 @@ class PublishVersionGateTest(HookTest):
     def test_cwd_inside_a_worktree_submodule_checks_that_worktree(self) -> None:
         payload = bash_input(f"cd {FX.wt2} && {self.BUILD}", FX.wt2 / ".agents" / "shared")
         self.assertEqual(self.run_hook(payload).returncode, 2)
+
+
+class DefaultBaseTest(HookTest):
+    """The base `version-bumped.sh` compares against when `VERSION_BUMPED_BASE`
+    is unset.
+
+    The local trunk of a worktree's main checkout, or of a long-lived clone,
+    lags `origin` for days, while any fetch keeps `origin/<trunk>` current.
+    Comparing against the lagging branch reads the version the trunk already
+    published as a bump. Each test arranges the trunk refs of its own
+    repository, whose trunk went `1.0.0` -> `1.0.1`, with HEAD on `feature`: a
+    change on top of `1.0.1` that leaves the version alone. `update-ref` stands
+    in for a fetch, so no remote is needed."""
+
+    HOOK = "publish-version-gate.sh"
+
+    def setUp(self) -> None:
+        self.repo = FX.new_repo(FX.base / "default-base" / self._testMethodName)
+        write_file(self.repo / "build.gradle.kts", 'version = extra["versionToPublish"]!!\n')
+        write_file(self.repo / "version.gradle.kts", version_line("1.0.0"))
+        FX.commit_all(self.repo, "1.0.0")
+        self.old = FX.git(self.repo, "rev-parse", "HEAD")
+        write_file(self.repo / "version.gradle.kts", version_line("1.0.1"))
+        FX.commit_all(self.repo, "1.0.1")
+        self.new = FX.git(self.repo, "rev-parse", "HEAD")
+        FX.git(self.repo, "switch", "-q", "-c", "feature")
+        write_file(self.repo / "feature.txt", "feature\n")
+        FX.commit_all(self.repo, "feature")
+
+    def trunk(self, local: str | None, remote: str | None, name: str = "master") -> None:
+        """Points the local and the remote-tracking trunk at the given commits;
+        `None` deletes the ref."""
+        for ref, target in ((f"refs/heads/{name}", local),
+                            (f"refs/remotes/origin/{name}", remote)):
+            if target is None:
+                FX.git(self.repo, "update-ref", "-d", ref)
+            else:
+                FX.git(self.repo, "update-ref", ref, target)
+
+    def check(self, **env: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([str(VERSION_BUMPED)], cwd=self.repo, env={**FX.env, **env},
+                              capture_output=True, text=True, check=False)
+
+    def assertBlockedAgainst(self, base: str) -> None:
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"branch differs from {base}\n", result.stderr)
+        self.assertIn("equal (1.0.1 vs 1.0.1)", result.stderr)
+
+    def test_a_local_trunk_behind_origin_yields_to_origin(self) -> None:
+        self.trunk(local=self.old, remote=self.new)
+        self.assertBlockedAgainst("origin/master")
+
+    def test_a_local_trunk_level_with_origin_is_used(self) -> None:
+        self.trunk(local=self.new, remote=self.new)
+        self.assertBlockedAgainst("master")
+
+    def test_a_local_trunk_ahead_of_origin_is_used(self) -> None:
+        """Unpushed trunk commits: the local branch holds everything the remote
+        one does, and its version may already be in Maven Local."""
+        self.trunk(local=self.new, remote=self.old)
+        self.assertBlockedAgainst("master")
+
+    def test_a_local_trunk_diverged_from_origin_yields_to_origin(self) -> None:
+        diverged = FX.git(self.repo, "commit-tree", f"{self.old}^{{tree}}",
+                          "-p", self.old, "-m", "unpushed")
+        self.trunk(local=diverged, remote=self.new)
+        self.assertBlockedAgainst("origin/master")
+
+    def test_without_a_remote_the_local_trunk_is_used(self) -> None:
+        self.trunk(local=self.new, remote=None)
+        self.assertBlockedAgainst("master")
+
+    def test_without_a_local_trunk_origin_is_used(self) -> None:
+        self.trunk(local=None, remote=self.new)
+        self.assertBlockedAgainst("origin/master")
+
+    def test_main_resolves_as_master_does(self) -> None:
+        self.trunk(local=None, remote=None)
+        self.trunk(local=self.old, remote=self.new, name="main")
+        self.assertBlockedAgainst("origin/main")
+
+    def test_without_any_trunk_the_base_is_a_configuration_error(self) -> None:
+        self.trunk(local=None, remote=None)
+        result = self.check()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("VERSION_BUMPED_BASE", result.stderr)
+
+    def test_a_bump_over_origin_passes_and_names_the_base(self) -> None:
+        self.trunk(local=self.old, remote=self.new)
+        write_file(self.repo / "version.gradle.kts", version_line("1.0.2"))
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("OK (versionToPublish: 1.0.1 on origin/master -> 1.0.2)", result.stdout)
+
+    def test_on_the_local_trunk_nothing_is_gated(self) -> None:
+        self.trunk(local=self.old, remote=self.new)
+        FX.git(self.repo, "switch", "-q", "master")
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("on base branch (master)", result.stdout)
+
+    def test_the_override_is_taken_as_given(self) -> None:
+        self.trunk(local=self.old, remote=self.new)
+        result = self.check(VERSION_BUMPED_BASE="master")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("1.0.0 on master -> 1.0.1", result.stdout)
+
+    def test_the_gate_blocks_a_worktree_of_a_checkout_whose_trunk_lags(self) -> None:
+        """The incident: the main checkout is parked on another branch, so its
+        `master` was never pulled past `1.0.0`; the session's worktree branched
+        from the fetched `origin/master` at `1.0.1` and did not bump."""
+        main = FX.consumer(FX.base / "main-lagging-trunk", FX.agents_src)
+        old = FX.git(main, "rev-parse", "HEAD")
+        write_file(main / "version.gradle.kts", version_line("1.0.1"))
+        FX.commit_all(main, "1.0.1")
+        FX.git(main, "update-ref", "refs/remotes/origin/master", "HEAD")
+        worktree = FX.worktree(main, "lagging")
+        write_file(worktree / "change.txt", "change\n")
+        FX.commit_all(worktree, "change")
+        FX.git(main, "switch", "-q", "-c", "parked")
+        FX.git(main, "update-ref", "refs/heads/master", old)
+
+        result = self.run_hook(bash_input("./gradlew build", worktree), project=main)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("differs from origin/master", result.stderr)
 
 
 class StalePinTest(HookTest):

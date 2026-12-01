@@ -16,8 +16,9 @@
 #   2 — Configuration error (bad base ref, parse failure). Stderr explains.
 #
 # Inputs (env, all optional):
-#   VERSION_BUMPED_BASE   Base ref to compare against. Default: master,
-#                         then main if master is absent.
+#   VERSION_BUMPED_BASE   Base ref to compare against, taken as given (e.g.
+#                         a release branch). Default: the trunk, resolved as
+#                         "Default base ref" below describes.
 #   VERSION_BUMPED_KEY    Name of the `extra` property holding the
 #                         publishing version (e.g. `versionToPublish`,
 #                         `validationVersion`, `bootstrapVersion`). When
@@ -26,6 +27,22 @@
 #                         pattern in `build.gradle.kts`.
 #   VERSION_BUMPED_QUIET  When `1`, suppress the "OK" line on stdout.
 #                         The publish-version-gate hook sets this.
+#
+# Default base ref:
+#   The trunk's name comes from the local branches: `master`, else `main`.
+#   The script compares against `origin/<trunk>`, except when the local
+#   branch contains that commit — level with it, or ahead by unpushed
+#   commits — where it uses the local branch. A local trunk that nobody pulls (in the main
+#   checkout behind an app worktree, or in a long-lived clone) lags for days,
+#   while any fetch keeps `origin/<trunk>` current; comparing against the
+#   lagging branch reads the version the trunk already published as a bump.
+#   Behind or diverged, `origin/<trunk>` is what CI published from.
+#
+#   The script never fetches, so the hook stays offline-safe:
+#   `origin/<trunk>` is as current as the last fetch, and a repository
+#   without it uses the local trunk. With no local trunk at all (a checkout of
+#   a single branch), it uses `origin/master`, else `origin/main`. Fetch
+#   first, or set `VERSION_BUMPED_BASE`, when the exact merge target matters.
 #
 # Publishing-key discovery:
 #   The publishing version's variable name varies across Spine repos
@@ -68,16 +85,39 @@ if [ ! -f "$version_file" ]; then
 fi
 
 # --- Resolve base ref ----------------------------------------------------
-base="${VERSION_BUMPED_BASE:-}"
-if [ -z "$base" ]; then
-  if git show-ref --verify --quiet refs/heads/master; then
-    base=master
-  elif git show-ref --verify --quiet refs/heads/main; then
-    base=main
-  else
-    echo "version-bumped: no master or main branch found; set VERSION_BUMPED_BASE" >&2
-    exit 2
+# Prints the default base ref (see "Default base ref" in the header), or
+# returns 1 when there is no trunk, local or on `origin`.
+default_base() {
+  local name trunk=""
+  for name in master main; do
+    if git show-ref --verify --quiet "refs/heads/$name"; then
+      trunk=$name
+      break
+    fi
+  done
+  if [ -z "$trunk" ]; then
+    for name in master main; do
+      if git show-ref --verify --quiet "refs/remotes/origin/$name"; then
+        printf 'origin/%s' "$name"
+        return 0
+      fi
+    done
+    return 1
   fi
+  if git show-ref --verify --quiet "refs/remotes/origin/$trunk" \
+      && ! git merge-base --is-ancestor "refs/remotes/origin/$trunk" "refs/heads/$trunk" 2>/dev/null; then
+    printf 'origin/%s' "$trunk"
+  else
+    printf '%s' "$trunk"
+  fi
+}
+
+# Inside `if`, a failing `default_base` does not trip `set -e`, whose exit
+# status 1 would read as a block.
+base="${VERSION_BUMPED_BASE:-}"
+if [ -z "$base" ] && ! base=$(default_base); then
+  echo "version-bumped: no master or main branch, local or on origin; set VERSION_BUMPED_BASE" >&2
+  exit 2
 fi
 
 if ! git rev-parse --verify --quiet "$base" >/dev/null; then
@@ -281,7 +321,7 @@ else
 fi
 
 if [ "$cmp" = "greater" ]; then
-  [ "${VERSION_BUMPED_QUIET:-0}" = "1" ] || echo "version-bumped: OK ($key: $base_version -> $head_version)"
+  [ "${VERSION_BUMPED_QUIET:-0}" = "1" ] || echo "version-bumped: OK ($key: $base_version on $base -> $head_version)"
   exit 0
 fi
 
