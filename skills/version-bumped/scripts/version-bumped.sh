@@ -29,20 +29,29 @@
 #                         The publish-version-gate hook sets this.
 #
 # Default base ref:
-#   The trunk's name comes from the local branches: `master`, else `main`.
-#   The script compares against `origin/<trunk>`, except when the local
-#   branch contains that commit — level with it, or ahead by unpushed
-#   commits — where it uses the local branch. A local trunk that nobody pulls (in the main
-#   checkout behind an app worktree, or in a long-lived clone) lags for days,
-#   while any fetch keeps `origin/<trunk>` current; comparing against the
-#   lagging branch reads the version the trunk already published as a bump.
-#   Behind or diverged, `origin/<trunk>` is what CI published from.
+#   The most advanced trunk ref the repository has. Of `origin/master`,
+#   `origin/main`, `master` and `main`, the script takes those that exist,
+#   drops every one strictly behind another (an ancestor of it, at a
+#   different commit), and uses the first one left in that order. So
+#   `origin/<trunk>` wins when the local branch is level with it, behind it,
+#   or diverged from it; the local branch wins only when it is ahead by
+#   unpushed commits.
 #
-#   The script never fetches, so the hook stays offline-safe:
-#   `origin/<trunk>` is as current as the last fetch, and a repository
-#   without it uses the local trunk. With no local trunk at all (a checkout of
-#   a single branch), it uses `origin/master`, else `origin/main`. Fetch
-#   first, or set `VERSION_BUMPED_BASE`, when the exact merge target matters.
+#   A trunk ref nobody updates lags for days: the local trunk of the main
+#   checkout behind an app worktree or of a long-lived clone, or a branch
+#   left over from a `master` -> `main` rename — local, or remote-tracking,
+#   since a fetch prunes nothing by default. Comparing against such a ref
+#   reads the version the trunk already published as a bump. Its name does
+#   not tell that it lags, and neither does `origin/HEAD`, which a fetch
+#   never moves once it exists. Its ancestry does: a lagging ref, of any
+#   name, is an ancestor of the live trunk.
+#
+#   The script never fetches, so the hook stays offline-safe: remote-tracking
+#   refs are as current as the last fetch, and a repository without them uses
+#   its local trunk. Ancestry cannot rule out a leftover that shares no
+#   history with the live trunk (a `main` started afresh): delete it, or set
+#   `VERSION_BUMPED_BASE`. Fetch and set it, too, when the exact merge target
+#   matters.
 #
 # Publishing-key discovery:
 #   The publishing version's variable name varies across Spine repos
@@ -88,28 +97,26 @@ fi
 # Prints the default base ref (see "Default base ref" in the header), or
 # returns 1 when there is no trunk, local or on `origin`.
 default_base() {
-  local name trunk=""
-  for name in master main; do
-    if git show-ref --verify --quiet "refs/heads/$name"; then
-      trunk=$name
-      break
+  local refs=() shas=() ref sha i j
+  for ref in refs/remotes/origin/master refs/remotes/origin/main refs/heads/master refs/heads/main; do
+    if sha=$(git rev-parse --verify --quiet "$ref^{commit}"); then
+      refs+=("$ref")
+      shas+=("$sha")
     fi
   done
-  if [ -z "$trunk" ]; then
-    for name in master main; do
-      if git show-ref --verify --quiet "refs/remotes/origin/$name"; then
-        printf 'origin/%s' "$name"
-        return 0
+  [ "${#refs[@]}" -gt 0 ] || return 1
+  # The first ref that no other is strictly ahead of. One always remains:
+  # strict ancestry cannot run in a circle.
+  for i in "${!refs[@]}"; do
+    for j in "${!refs[@]}"; do
+      if [ "${shas[i]}" != "${shas[j]}" ] \
+          && git merge-base --is-ancestor "${shas[i]}" "${shas[j]}" 2>/dev/null; then
+        continue 2
       fi
     done
-    return 1
-  fi
-  if git show-ref --verify --quiet "refs/remotes/origin/$trunk" \
-      && ! git merge-base --is-ancestor "refs/remotes/origin/$trunk" "refs/heads/$trunk" 2>/dev/null; then
-    printf 'origin/%s' "$trunk"
-  else
-    printf '%s' "$trunk"
-  fi
+    printf '%s' "${refs[i]#refs/*/}"
+    return 0
+  done
 }
 
 # Inside `if`, a failing `default_base` does not trip `set -e`, whose exit

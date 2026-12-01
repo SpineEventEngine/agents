@@ -1029,9 +1029,10 @@ class DefaultBaseTest(HookTest):
     is unset.
 
     The local trunk of a worktree's main checkout, or of a long-lived clone,
-    lags `origin` for days, while any fetch keeps `origin/<trunk>` current.
-    Comparing against the lagging branch reads the version the trunk already
-    published as a bump. Each test arranges the trunk refs of its own
+    lags `origin` for days, while any fetch keeps `origin/<trunk>` current; a
+    `master` -> `main` rename leaves branches that lag forever. Comparing
+    against a lagging ref reads the version the trunk already published as a
+    bump. Each test arranges the trunk refs of its own
     repository, whose trunk went `1.0.0` -> `1.0.1`, with HEAD on `feature`: a
     change on top of `1.0.1` that leaves the version alone. `update-ref` stands
     in for a fetch, so no remote is needed."""
@@ -1075,9 +1076,9 @@ class DefaultBaseTest(HookTest):
         self.trunk(local=self.old, remote=self.new)
         self.assertBlockedAgainst("origin/master")
 
-    def test_a_local_trunk_level_with_origin_is_used(self) -> None:
+    def test_a_local_trunk_level_with_origin_reads_as_origin(self) -> None:
         self.trunk(local=self.new, remote=self.new)
-        self.assertBlockedAgainst("master")
+        self.assertBlockedAgainst("origin/master")
 
     def test_a_local_trunk_ahead_of_origin_is_used(self) -> None:
         """Unpushed trunk commits: the local branch holds everything the remote
@@ -1102,6 +1103,25 @@ class DefaultBaseTest(HookTest):
     def test_main_resolves_as_master_does(self) -> None:
         self.trunk(local=None, remote=None)
         self.trunk(local=self.old, remote=self.new, name="main")
+        self.assertBlockedAgainst("origin/main")
+
+    def test_a_local_master_left_over_from_a_rename_yields_to_origin_main(self) -> None:
+        """A pruning clone after the trunk became `main`: only the local
+        `master` remains of the old name."""
+        self.trunk(local=self.old, remote=None)
+        self.trunk(local=None, remote=self.new, name="main")
+        self.assertBlockedAgainst("origin/main")
+
+    def test_an_origin_master_left_over_from_a_rename_yields_to_main(self) -> None:
+        """A fetch prunes nothing by default, so `origin/master` outlives the
+        rename beside a live local `main`."""
+        self.trunk(local=None, remote=self.old)
+        self.trunk(local=self.new, remote=self.new, name="main")
+        self.assertBlockedAgainst("origin/main")
+
+    def test_both_masters_left_over_from_a_rename_yield_to_origin_main(self) -> None:
+        self.trunk(local=self.old, remote=self.old)
+        self.trunk(local=None, remote=self.new, name="main")
         self.assertBlockedAgainst("origin/main")
 
     def test_without_any_trunk_the_base_is_a_configuration_error(self) -> None:
