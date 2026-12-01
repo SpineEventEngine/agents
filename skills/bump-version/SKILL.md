@@ -70,10 +70,10 @@ create the commit.
 Run this **before any edit**. It is what makes repeated invocations safe and
 keeps a branch to a single bump.
 
-Compare against the **PR's merge target on the remote**, not a possibly-stale
-local `master`/`main` (the script defaults to the local branch, which may lag
-`origin` and make the version look already-ahead when it is not). Fetch the
-target and point the check at it:
+Compare against the **PR's merge target on the remote**, as of a fresh fetch.
+The script's default already prefers `origin/master` (or `origin/main`) over a
+local branch that lags it, but it never fetches, and it cannot know that the PR
+targets a release branch. Fetch the target and point the check at it:
 
 ```bash
 # Set BASE to the PR's actual base branch — master, main, or a release branch.

@@ -46,8 +46,15 @@ the version must advance.
    .agents/skills/version-bumped/scripts/version-bumped.sh
    ```
 
-   Honor `VERSION_BUMPED_BASE` if the user has set a non-default base ref
-   (e.g. `origin/master`, or a release branch).
+   By default the script compares against the most advanced trunk ref the
+   repository has: `origin/master` or `origin/main` as of the last fetch, or
+   the local `master`/`main` when it is ahead by unpushed commits. Any trunk
+   ref behind another is skipped, so a local trunk that lags `origin` — common
+   in app worktrees and long-lived clones — or a branch left over from a
+   `master` → `main` rename cannot wave an unbumped branch through. The script
+   never fetches; run `git fetch origin` first if the last fetch may be old.
+   Honor `VERSION_BUMPED_BASE` if the user has set another base ref (e.g. a
+   release branch); the script takes it as given.
 
 2. Interpret the exit code:
 
