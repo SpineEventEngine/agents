@@ -59,7 +59,16 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
 - **`withContext(Dispatchers.IO)` / `Default`** for blocking / CPU work inside suspend. Encapsulate dispatcher choice in the repository / data-source layer — not at call sites.
 - **Immutability by default** — `val` over `var`, `List` over `MutableList` in public API, `copy()` on data classes instead of mutation.
 - **Named arguments for 3+ parameters** — prevents silent argument swaps at call sites.
-- **Deprecated API only on the operator's explicit instruction.** When a human operator directs you to use a deprecated API, confine the call to the narrowest scope and suppress the warning right there — `@Suppress("DEPRECATION")` (`"DEPRECATION_ERROR"` for error-level) with a `// Reason: …` comment that names the sanctioning instruction and the replacement to migrate to.
+- **Deprecated API only on the operator's explicit instruction.** When a human operator directs
+  you to use a deprecated API, confine the call to the narrowest scope and suppress the warning
+  right there — `@Suppress("DEPRECATION")` (`"DEPRECATION_ERROR"` for error-level) with a
+  `// Reason: …` comment that states only why the deprecated API is still needed and which
+  replacement to migrate to, e.g.
+  `// Reason: backward compatibility with Order.legacyId; migrate to Order.id.`
+  That comment, like any other code, comment, or doc comment, must not name or allude to the
+  person, role, or instruction that sanctioned the change — no "as decided by the repository
+  owner", "per the operator's instruction", or "approved by …". Who decided belongs in the ADR,
+  issue, or PR description, not in the source.
 
 ## MUST NOT DO
 
