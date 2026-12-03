@@ -190,12 +190,13 @@ class KotlinCapTest(unittest.TestCase):
         self.assertEqual(self.cap("--gradle", "9.1.0")[0]["cap"], "2.2.0")
         self.assertEqual(self.cap("--gradle", "9.8.2")[0]["cap"], "2.4.10")
         self.assertEqual(self.cap("--gradle", "9.9.1")[0]["cap"], "2.4.21")
+        self.assertEqual(self.cap("--gradle", "9.9.3")[0]["cap"], "2.4.21")
 
     def test_a_version_past_the_table_is_unknown_without_its_distribution(self) -> None:
-        values, code = self.cap("--gradle", "9.9.2")
+        values, code = self.cap("--gradle", "9.9.4")
         self.assertEqual(code, 3)
         self.assertEqual(values["cap"], "unknown")
-        self.assertIn("docs.gradle.org/9.9.2", values["hint"])
+        self.assertIn("docs.gradle.org/9.9.4", values["hint"])
 
     def test_a_version_past_the_table_reads_its_unpacked_distribution(self) -> None:
         lib = self.home / "wrapper/dists/gradle-9.10.0-bin/abc123/gradle-9.10.0/lib"
