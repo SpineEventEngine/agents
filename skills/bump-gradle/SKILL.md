@@ -101,17 +101,47 @@ empty commits, and do not bundle unrelated changes into either commit.
    `config`'s cap, which this bump does not move; record this repository's own
    Gradle version as well.
 
-   Substitute the version from the release notes:
+   Fetch the official SHA-256 checksum of the new distribution, substituting the
+   version from the release notes:
 
    ```bash
-   ./gradlew wrapper --gradle-version=GRADLE_VERSION && ./gradlew wrapper
+   curl -fsSL https://services.gradle.org/distributions/gradle-GRADLE_VERSION-bin.zip.sha256
    ```
 
-   For example, if the release notes say Gradle `9.5.1`, run:
+   The file holds the 64 hex digits and nothing else. Fetch it verbatim, as
+   `curl` does: a tool that summarizes or renders pages can garble the digits.
+   Then update the wrapper with that value as `GRADLE_SHA256`:
 
    ```bash
-   ./gradlew wrapper --gradle-version=9.5.1 && ./gradlew wrapper
+   ./gradlew wrapper --gradle-version=GRADLE_VERSION \
+     --gradle-distribution-sha256-sum=GRADLE_SHA256 && ./gradlew wrapper
    ```
+
+   The checksum option is required, although the release notes' command omits
+   it. The wrapper in `config` pins `distributionSha256Sum`, and `migrate`
+   copies the pin into every repository. Once `gradle-wrapper.properties` has
+   that property, Gradle refuses to change the version without a new checksum
+   and fails with "gradle-wrapper.properties contains distributionSha256Sum
+   property, but the wrapper configuration does not have one". The first
+   command writes the new version and checksum. The second runs on the new
+   Gradle, regenerates `gradle-wrapper.jar` and the scripts, and keeps the
+   checksum, since the version no longer changes. Where the file pins no
+   checksum yet, the option adds one, as in `config`.
+
+   For example, if the release notes say Gradle `9.9.3`, whose checksum file
+   holds `4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b`, run:
+
+   ```bash
+   ./gradlew wrapper --gradle-version=9.9.3 --gradle-distribution-sha256-sum \
+     4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b && ./gradlew wrapper
+   ```
+
+   Confirm that `distributionSha256Sum` in
+   `gradle/wrapper/gradle-wrapper.properties` equals the fetched value. A wrong
+   checksum passes here when the distribution is already unpacked under the
+   Gradle user home, because the wrapper verifies it only on download. It would
+   surface later, on CI and on fresh machines, in every repository `migrate`
+   copies the wrapper into.
 
    Then record the Kotlin the new version embeds: run the script's `cap` again
    with `--gradle GRADLE_VERSION`, or read the `Kotlin:` line of
@@ -159,7 +189,7 @@ empty commits, and do not bundle unrelated changes into either commit.
    Example:
 
    ```bash
-   git commit -m 'Bump Gradle -> `9.5.1`'
+   git commit -m 'Bump Gradle -> `9.9.3`'
    ```
 
    If no Gradle-related files changed, do not create an empty commit; report
