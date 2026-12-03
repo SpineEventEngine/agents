@@ -61,7 +61,7 @@ EMBEDDED_KOTLIN = [
     ("9.8.0", "2.4.10"),
     ("9.9.0", "2.4.21"),
 ]
-TABLE_AS_OF = "9.9.1"
+TABLE_AS_OF = "9.9.3"
 
 CONFIG_WRAPPER_URL = (
     "https://raw.githubusercontent.com/SpineEventEngine/config/master/"
