@@ -4,6 +4,15 @@ Always use the Gradle wrapper instead of a local Gradle distribution: run
 `./gradlew <task>`, not `gradle <task>`. On Unix-based systems, make sure
 the wrapper is executable first (`chmod +x ./gradlew`).
 
+Start the command line with `./gradlew` itself. Do not put environment setup
+in front of it, such as `export JAVA_HOME=$(…);` or `LC_ALL=… ./gradlew …`.
+Agent runtimes approve a command by matching its leading words against an
+allowlist, so a command with such a prefix or a command substitution misses
+the `./gradlew` rule and stops for manual approval. Gradle normally runs on the
+JDK that `JAVA_HOME` names; if that is the wrong one, set it in the shell or
+agent environment beforehand, not in the command. Redirecting the output to a
+log file (`./gradlew build > build.log 2>&1`) is fine.
+
 1. When modifying code, run:
    ```bash
    ./gradlew build
