@@ -165,19 +165,9 @@ Manual pruning only. Nothing runs on a timer.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `cache not initialized` (exit 10) | Bootstrap not run | Follow the skill's bootstrap prompt |
-| `sibling not on disk` | Spine repo not cloned | `git clone` it next to the main checkout |
-| `sibling not checked out` | Uninitialized submodule | `git submodule update --init -- <sibling>` |
-| A path under `.claude/worktrees/` | Main checkout not found | Upgrade Git, or add a pointer |
+| `sibling not on disk` | Spine repo not cloned | `git clone` it next to your consumer repo (next to its main checkout, in a linked worktree) |
+| `sibling not checked out` | The sibling is an uninitialized submodule (an empty directory), as in a fresh worktree of `summit` | `git submodule update --init -- <sibling>` in that worktree |
+| `sibling not on disk` or `cache not initialized` with a path under `.claude/worktrees/` | Main checkout not found: Git older than 2.31, or a bare main repository not named `.git` | Upgrade Git, or write a `.workspace-root` pointer in the worktree |
 | `STALE: ...` | Sibling drifted from declared version | Run `update-sibling <path>` (auto-skips feature branches), or accept the warning |
 | `is in the Gradle cache but publishes no -sources.jar` | Upstream artifact has no sources | Read the binary `.class` files via a different tool, or look at GitHub directly |
 | `is not in the local Gradle cache` | Gradle has not fetched the dep | `./gradlew dependencies` to populate, then retry |
-
-An uninitialized submodule is an empty directory. Every submodule of a
-fresh worktree of a superproject such as `summit` starts that way; run
-`git submodule update --init -- <sibling>` in that worktree.
-
-A path under `.claude/worktrees/` in a `sibling not on disk` or
-`cache not initialized` warning means that the scripts could not find
-the main checkout of a linked worktree: Git is older than 2.31, or the
-main repository is bare and not named `.git`. Upgrade Git, or write a
-`.workspace-root` pointer in the worktree.

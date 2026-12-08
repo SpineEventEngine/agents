@@ -156,6 +156,8 @@ those languages review the prose (C/D/E) and leave their structure alone.
   — wrap at the limit from `.agents/guidelines/coding.md` frontmatter
   (`max-line-length`), applied to changed lines only. Long URLs go in
   reference-style footnote definitions. Long lines are **Should fix**.
+  Table rows are exempt: a row cannot wrap without breaking the table
+  (`.agents/guidelines/coding.md § Line length`).
 
 ### C. Prose flow (Spine-specific)
 
