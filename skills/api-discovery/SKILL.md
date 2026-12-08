@@ -51,9 +51,10 @@ the user should know about.
 
 On the first run in a fresh workstation the per-workstation cache
 directory does not yet exist. The script exits `10` and names the
-path it would create. Ask the user:
+path it would create in a `cache not initialized: <cache-dir>` line.
+Ask the user:
 
-> The shared cache directory `<workspace-root>/.agents/caches/api-discovery/`
+> The shared cache directory `<cache-dir>`
 > does not exist yet. How would you like to proceed?
 >
 > 1. **Approve** — create the directory at the default path.
@@ -65,8 +66,10 @@ path it would create. Ask the user:
 
 Then act on the user's reply:
 
-- **Approve** → `mkdir -p <workspace-root>/.agents/caches/api-discovery/sources`,
-  then re-run the original `discover` query.
+- **Approve** → `mkdir -p <cache-dir>/sources`, then re-run the
+  original `discover` query. Take `<cache-dir>` from the script: in a
+  worktree of a superproject such as `summit`, it is in the main
+  checkout, not under the worktree.
 - **Alternative root** → ask for the absolute path `<alt-root>`, then:
   ```bash
   mkdir -p "<alt-root>/.agents/caches/api-discovery/sources"

@@ -93,6 +93,9 @@ detekt config with this guideline.
 
 - **Generated sources are exempt.** Do not wrap or flag lines under
   `**/generated/**` or `**/generated-proto/**`.
+- **Markdown table rows are exempt.** A row cannot wrap without breaking
+  the table, so it stays on one line however long. Shorten a cell when
+  that reads better, not to meet the limit.
 - **Changed lines only.** At review time, wrap and report only lines the
   diff touches; pre-existing long lines are out of scope.
 

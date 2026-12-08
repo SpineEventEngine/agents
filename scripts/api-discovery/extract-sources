@@ -30,7 +30,8 @@ usage() {
 Usage: extract-sources <group>:<artifact>:<version>
 
 Extracts the matching `-sources.jar` from the local Gradle cache into
-`<workspace>/.agents/caches/api-discovery/sources/<group>/<artifact>/<version>/`.
+`.agents/caches/api-discovery/sources/<group>/<artifact>/<version>/`
+under the cache root; README.md says where that is.
 EOF
     exit "$EX_FAIL"
 }

@@ -152,9 +152,9 @@ rely only on the standard library so they run without extra installs.
   dated model ID: `haiku`/`sonnet`/`opus` for commands and agents, plus
   `inherit` for agents only (a command inherits by omitting the field).
 - Skill files and Claude wrappers stay within the 100-character line limit;
-  only `allowed-tools:`/`tools:` lines are exempt, and every `description:`
-  is a `>` block scalar wrapped near 80 columns (see "Claude wrapper
-  frontmatter").
+  only `allowed-tools:`/`tools:` lines and Markdown table rows are exempt,
+  and every `description:` is a `>` block scalar wrapped near 80 columns
+  (see "Claude wrapper frontmatter").
 - Every `.agents/...` reference resolves (check through the in-repo symlinks).
 - No skill file references a task plan:
   `grep -rnE '(^|[^[:alnum:]])(\.agents/)?tasks/' skills/<name>/` returns nothing

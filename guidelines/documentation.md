@@ -13,7 +13,8 @@ catalogued in [English style](english-style.md).
 - File and directory names should be formatted as code.
 - Wrap KDoc / Javadoc body lines and Markdown body lines at the limit
   defined in `coding.md` frontmatter (`max-line-length`). See
-  `coding.md § Line length` for the splitting strategy.
+  `coding.md § Line length` for the splitting strategy. Markdown table
+  rows are exempt: a row cannot wrap.
 
 ## API documentation scope
 

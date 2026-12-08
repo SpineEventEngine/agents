@@ -7,7 +7,7 @@
 #
 # Conventions:
 #   - Bash 3.2 compatible (macOS default).
-#   - No external deps beyond coreutils, grep, sed, unzip.
+#   - No external deps beyond coreutils, grep, sed, unzip, and an optional git.
 #   - `set -euo pipefail` is set by the caller, not here.
 
 # Exit codes used across the scripts.
@@ -36,11 +36,45 @@ consumer_repo_root() {
     return 1
 }
 
-# Resolve the workspace root (parent of the consumer repo by default).
-# Honors an optional pointer file at
-# `<scripts-dir>/.workspace-root` containing an absolute path; used when the
-# user picks "alternative root" during bootstrap.
-workspace_root() {
+# When the directory `$1` is in a linked git worktree (`git worktree add`;
+# Claude Code desktop sessions work in `<repo>/.claude/worktrees/<name>`),
+# print the same directory in the main working tree, which need not exist
+# there (the worktree's branch may add it). This includes a worktree
+# of a submodule, such as `summit/tool-base/.claude/worktrees/<name>`, and
+# one of a superproject, such as `summit/.claude/worktrees/<name>`. Returns
+# non-zero, printing nothing, when `$1` is not in a linked worktree or its
+# main working tree is unknown: no git, git older than 2.31 (no
+# `--path-format`), or a bare main repository not named `.git`.
+_main_worktree_path() {
+    local dir="$1" git_dir common main prefix
+    git_dir="$(git -C "$dir" rev-parse --path-format=absolute --git-dir 2>/dev/null)" || return 1
+    common="$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1
+    # Git before 2.31 echoes the unknown `--path-format=absolute` as an extra line.
+    case "$git_dir$common" in *$'\n'*) return 1 ;; esac
+    [ "$git_dir" != "$common" ] || return 1
+    if main="$(git --git-dir="$common" config --get core.worktree 2>/dev/null)"; then
+        # A submodule keeps its repository in the superproject's `.git/modules/`
+        # and names its checkout there, relative to that directory.
+        case "$main" in /*) ;; *) main="$common/$main" ;; esac
+    else
+        # `<repo>/.git` makes `<repo>` the repository's folder: a regular clone's
+        # main checkout, or, for a bare repository kept there, the folder that
+        # holds its worktrees. Siblings sit next to it either way.
+        case "$common" in */.git) main="${common%/.git}" ;; *) return 1 ;; esac
+    fi
+    # Empty, or `<dir>/` when `$1` is not the top of its git repository.
+    prefix="$(git -C "$dir" rev-parse --show-prefix 2>/dev/null)" || return 1
+    # Resolve the main checkout alone: `$1` may not exist there, as when the
+    # worktree's branch adds it.
+    main="$(cd "$main" 2>/dev/null && pwd)" || return 1
+    prefix="${prefix%/}"
+    printf '%s\n' "$main${prefix:+/$prefix}"
+}
+
+# Print the absolute path in the optional pointer file
+# `<scripts-dir>/.workspace-root`, written when the user picks "alternative
+# root" during bootstrap. Returns non-zero when there is no usable pointer.
+_workspace_pointer() {
     local scripts_dir="${SPINE_API_DISCOVERY_DIR:-}"
     if [ -z "$scripts_dir" ]; then
         local repo
@@ -48,28 +82,47 @@ workspace_root() {
         scripts_dir="$repo/.agents/scripts/api-discovery"
     fi
     local pointer="$scripts_dir/.workspace-root"
-    if [ -f "$pointer" ]; then
-        # Read the first line verbatim. `IFS=` keeps internal spaces
-        # (paths like `/Users/me/Spine Workspace` must survive intact);
-        # `read -r` strips the trailing newline. Strip a stray CR for
-        # Windows-style line endings.
-        local custom=""
-        IFS= read -r custom < "$pointer" 2>/dev/null || true
-        custom="${custom%$'\r'}"
-        if [ -n "$custom" ] && [ -d "$custom" ]; then
-            printf '%s\n' "$custom"
-            return 0
-        fi
+    [ -f "$pointer" ] || return 1
+    # Read the first line verbatim. `IFS=` keeps internal spaces
+    # (paths like `/Users/me/Spine Workspace` must survive intact);
+    # `read -r` strips the trailing newline. Strip a stray CR for
+    # Windows-style line endings.
+    local custom=""
+    IFS= read -r custom < "$pointer" 2>/dev/null || true
+    custom="${custom%$'\r'}"
+    if [ -n "$custom" ] && [ -d "$custom" ]; then
+        printf '%s\n' "$custom"
+        return 0
     fi
-    local repo
-    repo="$(consumer_repo_root)" || return 1
-    (cd "$repo/.." && pwd)
+    return 1
 }
 
-# Directory that holds the per-workstation api-discovery cache.
+# Resolve the workspace root, where siblings live: the pointer when there is
+# one; otherwise, the parent of the consumer repo or, when the repo is a
+# linked git worktree, of its main checkout.
+workspace_root() {
+    _workspace_pointer && return 0
+    local repo main
+    repo="$(consumer_repo_root)" || return 1
+    if main="$(_main_worktree_path "$repo")"; then
+        # Not `cd`: the consumer itself may exist only in the worktree.
+        dirname -- "$main"
+    else
+        (cd "$repo/.." && pwd)
+    fi
+}
+
+# Directory that holds the per-workstation api-discovery cache: under the
+# pointer when there is one; otherwise, under the workspace root or, when that
+# is in a linked worktree of a superproject such as `summit`, under the same
+# directory in the main checkout. Such a worktree keeps its own submodules as
+# siblings, but shares the cache: an extracted entry never changes.
 cache_root() {
-    local ws
-    ws="$(workspace_root)" || return 1
+    local ws main
+    if ! ws="$(_workspace_pointer)"; then
+        ws="$(workspace_root)" || return 1
+        main="$(_main_worktree_path "$ws")" && ws="$main"
+    fi
     printf '%s/.agents/caches/api-discovery\n' "$ws"
 }
 
