@@ -88,6 +88,8 @@ class Fixture:
         self.mono_sibling = self.mono / "base-libraries" / "base"
         (self.mono_sibling / "src" / "main").mkdir(parents=True)
         self.mono_worktree = self.add_worktree(self.mono)
+        # A consumer that only the worktree's branch adds.
+        self.add_consumer(self.mono_worktree / "new-consumer")
 
         # A bare main repository has no main working tree to stand beside.
         self.bare = self.ws / "bare" / "consumer.git"
@@ -251,6 +253,11 @@ class DiscoverTest(unittest.TestCase):
         self.assertResolves(self.discover(FX.mono / "consumer", SPINE_ARTIFACT),
                             FX.mono_sibling)
         self.assertResolves(self.discover(FX.mono_worktree / "consumer", SPINE_ARTIFACT),
+                            FX.mono_sibling)
+
+    def test_worktree_only_nested_consumer_finds_sibling_in_main_checkout(self) -> None:
+        self.assertFalse((FX.mono / "new-consumer").exists())
+        self.assertResolves(self.discover(FX.mono_worktree / "new-consumer", SPINE_ARTIFACT),
                             FX.mono_sibling)
 
     def test_submodule_finds_sibling_in_superproject(self) -> None:

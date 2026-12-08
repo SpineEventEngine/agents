@@ -38,7 +38,8 @@ consumer_repo_root() {
 
 # When the directory `$1` is in a linked git worktree (`git worktree add`;
 # Claude Code desktop sessions work in `<repo>/.claude/worktrees/<name>`),
-# print the same directory in the main working tree. This includes a worktree
+# print the same directory in the main working tree, which need not exist
+# there (the worktree's branch may add it). This includes a worktree
 # of a submodule, such as `summit/tool-base/.claude/worktrees/<name>`, and
 # one of a superproject, such as `summit/.claude/worktrees/<name>`. Returns
 # non-zero, printing nothing, when `$1` is not in a linked worktree or its
@@ -63,7 +64,11 @@ _main_worktree_path() {
     fi
     # Empty, or `<dir>/` when `$1` is not the top of its git repository.
     prefix="$(git -C "$dir" rev-parse --show-prefix 2>/dev/null)" || return 1
-    (cd "$main/$prefix" 2>/dev/null && pwd)
+    # Resolve the main checkout alone: `$1` may not exist there, as when the
+    # worktree's branch adds it.
+    main="$(cd "$main" 2>/dev/null && pwd)" || return 1
+    prefix="${prefix%/}"
+    printf '%s\n' "$main${prefix:+/$prefix}"
 }
 
 # Print the absolute path in the optional pointer file
@@ -99,8 +104,12 @@ workspace_root() {
     _workspace_pointer && return 0
     local repo main
     repo="$(consumer_repo_root)" || return 1
-    main="$(_main_worktree_path "$repo")" || main="$repo"
-    (cd "$main/.." && pwd)
+    if main="$(_main_worktree_path "$repo")"; then
+        # Not `cd`: the consumer itself may exist only in the worktree.
+        dirname -- "$main"
+    else
+        (cd "$repo/.." && pwd)
+    fi
 }
 
 # Directory that holds the per-workstation api-discovery cache: under the
