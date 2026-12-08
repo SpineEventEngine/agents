@@ -43,9 +43,17 @@ The cache itself is **not** under the repo. It lives at:
 
 `<workspace-root>` defaults to the parent of the consumer repo (e.g.
 `/Users/<you>/Projects/Spine/` when the consumer repo is
-`.../Spine/config/`). To override, write the absolute path to an
-alternative root into `.workspace-root` next to this README (the
-script is gitignored).
+`.../Spine/config/`). When the consumer repo is a linked git worktree,
+such as `.../Spine/config/.claude/worktrees/<name>/` of a Claude Code
+desktop session, the default is the parent of its main checkout, so
+the example still gives `/Users/<you>/Projects/Spine/`. This needs Git
+2.31 or later and a non-bare main repository; otherwise, the default
+is the parent of the worktree.
+
+To override, write the absolute path to an alternative root into
+`.workspace-root` next to this README (the file is gitignored). Each
+checkout reads its own pointer, so a linked worktree does not see the
+one in its main checkout.
 
 ## Bootstrap
 
@@ -139,8 +147,9 @@ Manual pruning only. Nothing runs on a timer.
 
 - **Bash 3.2 compatible** — macOS ships 3.2 by default.
 - **No external dependencies** beyond `bash`, coreutils, `grep`,
-  `sed`, `awk`, `unzip`, `find`, and `git` (used only by
-  `update-sibling`).
+  `sed`, `awk`, `unzip`, `find`, and `git` (required by
+  `update-sibling`; `lib/common.sh` uses it, when available, to find
+  the main checkout of a linked worktree).
 - **stdout** is always the answer; **stderr** is diagnostics. Mix
   them only by piping.
 - Scripts source `lib/common.sh` after setting
@@ -152,7 +161,8 @@ Manual pruning only. Nothing runs on a timer.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `cache not initialized` (exit 10) | Bootstrap not run | Follow the skill's bootstrap prompt |
-| `sibling not on disk` | Spine repo not cloned | `git clone` it next to your consumer repo |
+| `sibling not on disk` | Spine repo not cloned | `git clone` it next to your consumer repo (next to its main checkout, in a linked worktree) |
+| `sibling not on disk` or `cache not initialized` with a path under `.claude/worktrees/` | Git older than 2.31, or a bare main repository | Upgrade Git, or write a `.workspace-root` pointer in the worktree |
 | `STALE: ...` | Sibling drifted from declared version | Run `update-sibling <path>` (auto-skips feature branches), or accept the warning |
 | `is in the Gradle cache but publishes no -sources.jar` | Upstream artifact has no sources | Read the binary `.class` files via a different tool, or look at GitHub directly |
 | `is not in the local Gradle cache` | Gradle has not fetched the dep | `./gradlew dependencies` to populate, then retry |

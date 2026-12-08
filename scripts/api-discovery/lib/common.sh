@@ -7,7 +7,7 @@
 #
 # Conventions:
 #   - Bash 3.2 compatible (macOS default).
-#   - No external deps beyond coreutils, grep, sed, unzip.
+#   - No external deps beyond coreutils, grep, sed, unzip, and an optional git.
 #   - `set -euo pipefail` is set by the caller, not here.
 
 # Exit codes used across the scripts.
@@ -36,10 +36,31 @@ consumer_repo_root() {
     return 1
 }
 
-# Resolve the workspace root (parent of the consumer repo by default).
-# Honors an optional pointer file at
-# `<scripts-dir>/.workspace-root` containing an absolute path; used when the
-# user picks "alternative root" during bootstrap.
+# When the consumer repo at `$1` is checked out as a linked git worktree
+# (`git worktree add`; Claude Code desktop sessions work in
+# `<repo>/.claude/worktrees/<name>`), print the parent of the same directory
+# in the main working tree: siblings and the cache sit next to the main
+# checkout, not next to the worktree. Returns non-zero, printing nothing,
+# when `$1` is not in a linked worktree or its main working tree is unknown:
+# no git, git older than 2.31 (no `--path-format`), a bare main repository,
+# or a submodule (common directory under `.git/modules/`).
+_main_worktree_parent() {
+    local repo="$1" git_dir common prefix
+    git_dir="$(git -C "$repo" rev-parse --path-format=absolute --git-dir 2>/dev/null)" || return 1
+    common="$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1
+    # Git before 2.31 echoes the unknown `--path-format=absolute` as an extra line.
+    case "$git_dir$common" in *$'\n'*) return 1 ;; esac
+    [ "$git_dir" != "$common" ] || return 1
+    case "$common" in */.git) ;; *) return 1 ;; esac
+    # Empty, or `<dir>/` when the consumer repo is not the top of its git repository.
+    prefix="$(git -C "$repo" rev-parse --show-prefix 2>/dev/null)" || return 1
+    (cd "${common%/.git}/$prefix.." 2>/dev/null && pwd)
+}
+
+# Resolve the workspace root: the parent of the consumer repo, or of its main
+# checkout when the repo is a linked git worktree. Honors an optional pointer
+# file at `<scripts-dir>/.workspace-root` containing an absolute path; used
+# when the user picks "alternative root" during bootstrap.
 workspace_root() {
     local scripts_dir="${SPINE_API_DISCOVERY_DIR:-}"
     if [ -z "$scripts_dir" ]; then
@@ -63,7 +84,7 @@ workspace_root() {
     fi
     local repo
     repo="$(consumer_repo_root)" || return 1
-    (cd "$repo/.." && pwd)
+    _main_worktree_parent "$repo" || (cd "$repo/.." && pwd)
 }
 
 # Directory that holds the per-workstation api-discovery cache.
