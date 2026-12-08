@@ -35,6 +35,7 @@ SCRIPTS_IN_CONSUMER = Path(".agents") / "scripts" / "api-discovery"
 CACHE = Path(".agents") / "caches" / "api-discovery" / "sources"
 
 SPINE_ARTIFACT = "io.spine:spine-base"
+SPINE_ARTIFACT_DECLARED = SPINE_ARTIFACT + ":2.0.0"
 OTHER_ARTIFACT = "com.example:lib:1.0"
 
 DEP_FILE = """\
@@ -116,6 +117,13 @@ class Fixture:
         # A desktop session on `summit/tool-base`.
         self.submodule_worktree = self.add_worktree(self.summit / "tool-base")
         self.git(self.submodule_worktree, "submodule", "update", "-q", "--init")
+        # A desktop session on `summit` itself, with only `tool-base` checked
+        # out: `base-libraries` stays an empty directory.
+        self.summit_worktree = self.add_worktree(self.summit)
+        self.git(self.summit_worktree, "submodule", "update", "-q", "--init", "--recursive",
+                 "--", "tool-base")
+        self.summit_worktree_cached = self.cache_entry(self.summit_worktree,
+                                                       SPINE_ARTIFACT_DECLARED)
 
         self.bin = base / "bin"
         self.bin.mkdir()
@@ -162,8 +170,8 @@ class Fixture:
         return worktree
 
     @staticmethod
-    def cache_entry(root: Path) -> Path:
-        group, artifact, version = OTHER_ARTIFACT.split(":")
+    def cache_entry(root: Path, coordinate: str = OTHER_ARTIFACT) -> Path:
+        group, artifact, version = coordinate.split(":")
         entry = root / CACHE / group / artifact / version
         write_file(entry / "Lib.java", "class Lib {}\n")
         return entry
@@ -251,6 +259,12 @@ class DiscoverTest(unittest.TestCase):
     def test_submodule_worktree_finds_cache_beside_main_checkout(self) -> None:
         self.assertResolves(self.discover(FX.submodule_worktree, OTHER_ARTIFACT),
                             FX.summit_cached)
+
+    def test_uninitialized_sibling_falls_back_to_cache(self) -> None:
+        result = self.discover(FX.summit_worktree / "tool-base", SPINE_ARTIFACT)
+        self.assertResolves(result, FX.summit_worktree_cached)
+        self.assertIn(f"sibling not checked out: {FX.summit_worktree / 'base-libraries'} is empty",
+                      result.stderr)
 
     def test_pointer_takes_precedence_in_worktree(self) -> None:
         alt = FX.base / "alt"
