@@ -44,7 +44,7 @@ consumer_repo_root() {
 # such as `summit/tool-base/.claude/worktrees/<name>`. Returns non-zero,
 # printing nothing, when `$1` is not in a linked worktree or its main working
 # tree is unknown: no git, git older than 2.31 (no `--path-format`), or a bare
-# main repository.
+# main repository not named `.git`.
 _main_worktree_parent() {
     local repo="$1" git_dir common main prefix
     git_dir="$(git -C "$repo" rev-parse --path-format=absolute --git-dir 2>/dev/null)" || return 1
@@ -57,6 +57,9 @@ _main_worktree_parent() {
         # and names its checkout there, relative to that directory.
         case "$main" in /*) ;; *) main="$common/$main" ;; esac
     else
+        # `<repo>/.git` makes `<repo>` the repository's folder: a regular clone's
+        # main checkout, or, for a bare repository kept there, the folder that
+        # holds its worktrees. Siblings sit next to it either way.
         case "$common" in */.git) main="${common%/.git}" ;; *) return 1 ;; esac
     fi
     # Empty, or `<dir>/` when the consumer repo is not the top of its git repository.

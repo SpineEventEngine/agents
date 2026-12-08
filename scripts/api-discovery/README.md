@@ -49,8 +49,10 @@ desktop session, the default is the parent of its main checkout, so
 the example still gives `/Users/<you>/Projects/Spine/`. The same goes
 for a worktree of a submodule: one of
 `.../summit/tool-base/.claude/worktrees/<name>/` gives `.../summit/`.
-This needs Git 2.31 or later and a non-bare main repository;
-otherwise, the default is the parent of the worktree.
+This needs Git 2.31 or later. A bare main repository counts only when
+it is named `.git`, as in `.../tool-base/.git` with its worktrees in
+`.../tool-base/`: that folder stands for the main checkout.
+Otherwise, the default is the parent of the worktree.
 
 To override, write the absolute path to an alternative root into
 `.workspace-root` next to this README (the file is gitignored). Each
@@ -163,9 +165,19 @@ Manual pruning only. Nothing runs on a timer.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `cache not initialized` (exit 10) | Bootstrap not run | Follow the skill's bootstrap prompt |
-| `sibling not on disk` | Spine repo not cloned | `git clone` it next to your consumer repo (next to its main checkout, in a linked worktree) |
-| `sibling not checked out` | The sibling is an uninitialized submodule, as in a fresh worktree of `summit` | `git submodule update --init -- <sibling>` in the superproject or its worktree |
-| `sibling not on disk` or `cache not initialized` with a path under `.claude/worktrees/` | Git older than 2.31, or a bare main repository | Upgrade Git, or write a `.workspace-root` pointer in the worktree |
+| `sibling not on disk` | Spine repo not cloned | `git clone` it next to the main checkout |
+| `sibling not checked out` | Uninitialized submodule | `git submodule update --init -- <sibling>` |
+| A path under `.claude/worktrees/` | Main checkout not found | Upgrade Git, or add a pointer |
 | `STALE: ...` | Sibling drifted from declared version | Run `update-sibling <path>` (auto-skips feature branches), or accept the warning |
 | `is in the Gradle cache but publishes no -sources.jar` | Upstream artifact has no sources | Read the binary `.class` files via a different tool, or look at GitHub directly |
 | `is not in the local Gradle cache` | Gradle has not fetched the dep | `./gradlew dependencies` to populate, then retry |
+
+An uninitialized submodule is an empty directory. Every submodule of a
+fresh worktree of a superproject such as `summit` starts that way; run
+`git submodule update --init -- <sibling>` in that worktree.
+
+A path under `.claude/worktrees/` in a `sibling not on disk` or
+`cache not initialized` warning means that the scripts could not find
+the main checkout of a linked worktree: Git is older than 2.31, or the
+main repository is bare and not named `.git`. Upgrade Git, or write a
+`.workspace-root` pointer in the worktree.

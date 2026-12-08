@@ -92,6 +92,11 @@ class Fixture:
         self.git(self.ws, "clone", "-q", "--bare", str(self.clone), str(self.bare))
         self.bare_worktree = self.ws / "bare-wt"
         self.git(self.bare, "worktree", "add", "-q", str(self.bare_worktree), "master")
+        # A bare repository kept as `<repo>/.git`, with its worktrees in `<repo>/`.
+        bare_dot_git = self.ws / "tool" / ".git"
+        self.git(self.ws, "clone", "-q", "--bare", str(self.clone), str(bare_dot_git))
+        self.bare_dot_git_worktree = self.ws / "tool" / "feature"
+        self.git(bare_dot_git, "worktree", "add", "-q", str(self.bare_dot_git_worktree), "master")
 
         # Like `summit`: the repositories are submodules of a superproject,
         # and each has its own `config` and `.agents/shared` submodules.
@@ -277,6 +282,11 @@ class DiscoverTest(unittest.TestCase):
     def test_worktree_of_bare_repository_keeps_its_parent(self) -> None:
         # No main working tree: the parent of the worktree is the workspace.
         self.assertResolves(self.discover(FX.bare_worktree, SPINE_ARTIFACT), FX.sibling)
+
+    def test_worktree_of_bare_dot_git_finds_sibling_beside_its_folder(self) -> None:
+        # `ws/tool/.git` makes `ws/tool` the repository's folder, as for a clone.
+        self.assertResolves(self.discover(FX.bare_dot_git_worktree, SPINE_ARTIFACT),
+                            FX.sibling)
 
     def test_clone_keeps_path_through_symlink(self) -> None:
         # Git resolves symlinks; a clone keeps the path it was entered by.
