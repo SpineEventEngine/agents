@@ -289,10 +289,20 @@ class DiscoverTest(unittest.TestCase):
         self.assertResolves(self.discover(checkout, OTHER_ARTIFACT), cached)
 
     def test_uninitialized_sibling_falls_back_to_cache(self) -> None:
+        self.assertFallsBackFromUninitializedSibling()
+
+    def test_uninitialized_sibling_with_hidden_files_falls_back_to_cache(self) -> None:
+        # Finder leaves a `.DS_Store` in a directory it opens.
+        clutter = FX.summit_worktree / "base-libraries" / ".DS_Store"
+        write_file(clutter, "")
+        self.addCleanup(clutter.unlink)
+        self.assertFallsBackFromUninitializedSibling()
+
+    def assertFallsBackFromUninitializedSibling(self) -> None:
         result = self.discover(FX.summit_worktree / "tool-base", SPINE_ARTIFACT)
         self.assertResolves(result, FX.summit_cached_spine)
-        self.assertIn(f"sibling not checked out: {FX.summit_worktree / 'base-libraries'} is empty",
-                      result.stderr)
+        sibling = FX.summit_worktree / "base-libraries"
+        self.assertIn(f"sibling not checked out: {sibling} has no visible files", result.stderr)
 
     def test_pointer_takes_precedence_in_worktree(self) -> None:
         alt = FX.base / "alt"

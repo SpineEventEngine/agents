@@ -175,7 +175,7 @@ Manual pruning only. Nothing runs on a timer.
 |---|---|---|
 | `cache not initialized` (exit 10) | Bootstrap not run | Follow the skill's bootstrap prompt |
 | `sibling not on disk` | Spine repo not cloned | `git clone` it next to your consumer repo (next to its main checkout, in a linked worktree) |
-| `sibling not checked out` | The sibling is an uninitialized submodule (an empty directory), as in a fresh worktree of `summit` | `git submodule update --init -- <sibling>` in that worktree |
+| `sibling not checked out` | The sibling is an uninitialized submodule (no visible files), as in a fresh worktree of `summit` | `git submodule update --init -- <sibling>` in that worktree |
 | `sibling not on disk` or `cache not initialized` with a path under `.claude/worktrees/` | Main checkout not found: Git older than 2.31, or a bare main repository not named `.git` | Upgrade Git, or write a `.workspace-root` pointer in the worktree |
 | `STALE: ...` | Sibling drifted from declared version | Run `update-sibling <path>` (auto-skips feature branches), or accept the warning |
 | `is in the Gradle cache but publishes no -sources.jar` | Upstream artifact has no sources | Read the binary `.class` files via a different tool, or look at GitHub directly |

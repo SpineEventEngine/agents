@@ -90,9 +90,11 @@ try_sibling() {
         return 1
     fi
     # An uninitialized submodule is an empty directory, as in a fresh
-    # worktree of a superproject such as `summit`.
-    if [ -z "$(ls -A -- "$sibling_path" 2>/dev/null)" ]; then
-        log_warn "sibling not checked out: $sibling_path is empty (an uninitialized submodule?)"
+    # worktree of a superproject such as `summit`. Hidden files do not
+    # count: Finder leaves a `.DS_Store` in a directory it opens, and every
+    # checkout has visible files.
+    if [ -z "$(ls -- "$sibling_path" 2>/dev/null)" ]; then
+        log_warn "sibling not checked out: $sibling_path has no visible files (an uninitialized submodule?)"
         return 1
     fi
 
