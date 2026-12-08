@@ -11,7 +11,9 @@ clone, and a populated extraction cache, then run `discover` as a consumer
 would: from its copy under `.agents/scripts/api-discovery/`. The workspace
 also holds a `summit`-like superproject: its repositories are submodules,
 each with its own `config` and `.agents/shared` submodules, and a session
-may work in a worktree of one of them.
+may work in a worktree of one of them, or in a worktree of the superproject,
+which keeps its own submodules as siblings but shares the main checkout's
+cache.
 
 They need `bash` and `git`. From the repository root:
 
@@ -122,13 +124,15 @@ class Fixture:
         # A desktop session on `summit/tool-base`.
         self.submodule_worktree = self.add_worktree(self.summit / "tool-base")
         self.git(self.submodule_worktree, "submodule", "update", "-q", "--init")
+        self.summit_cached_spine = self.cache_entry(self.summit, SPINE_ARTIFACT_DECLARED)
         # A desktop session on `summit` itself, with only `tool-base` checked
         # out: `base-libraries` stays an empty directory.
         self.summit_worktree = self.add_worktree(self.summit)
         self.git(self.summit_worktree, "submodule", "update", "-q", "--init", "--recursive",
                  "--", "tool-base")
-        self.summit_worktree_cached = self.cache_entry(self.summit_worktree,
-                                                       SPINE_ARTIFACT_DECLARED)
+        # Another, with every submodule checked out.
+        self.summit_worktree_full = self.add_worktree(self.summit, "full")
+        self.git(self.summit_worktree_full, "submodule", "update", "-q", "--init", "--recursive")
 
         self.bin = base / "bin"
         self.bin.mkdir()
@@ -168,10 +172,10 @@ class Fixture:
             (path / ".agents" / "scripts").symlink_to("shared/scripts")
         self.commit_all(path)
 
-    def add_worktree(self, repo: Path) -> Path:
+    def add_worktree(self, repo: Path, name: str = "wt") -> Path:
         """Adds a worktree where the desktop app puts a session's worktree."""
-        worktree = repo / ".claude" / "worktrees" / "wt"
-        self.git(repo, "worktree", "add", "-q", "-b", "wt", str(worktree))
+        worktree = repo / ".claude" / "worktrees" / name
+        self.git(repo, "worktree", "add", "-q", "-b", name, str(worktree))
         return worktree
 
     @staticmethod
@@ -265,9 +269,28 @@ class DiscoverTest(unittest.TestCase):
         self.assertResolves(self.discover(FX.submodule_worktree, OTHER_ARTIFACT),
                             FX.summit_cached)
 
+    def test_superproject_worktree_keeps_its_own_siblings(self) -> None:
+        self.assertResolves(self.discover(FX.summit_worktree_full / "tool-base", SPINE_ARTIFACT),
+                            FX.summit_worktree_full / "base-libraries" / "base")
+
+    def test_superproject_worktree_shares_cache_of_main_checkout(self) -> None:
+        self.assertResolves(self.discover(FX.summit_worktree_full / "tool-base", OTHER_ARTIFACT),
+                            FX.summit_cached)
+
+    def test_pointer_to_superproject_worktree_is_taken_as_given_for_cache(self) -> None:
+        # Unlike the default, a pointer is never moved to the main checkout.
+        root = FX.summit_worktree_full
+        cached = FX.cache_entry(root)
+        self.addCleanup(shutil.rmtree, root / ".agents")
+        checkout = root / "tool-base"
+        pointer = checkout / SCRIPTS_IN_CONSUMER / ".workspace-root"
+        write_file(pointer, f"{root}\n")
+        self.addCleanup(pointer.unlink)
+        self.assertResolves(self.discover(checkout, OTHER_ARTIFACT), cached)
+
     def test_uninitialized_sibling_falls_back_to_cache(self) -> None:
         result = self.discover(FX.summit_worktree / "tool-base", SPINE_ARTIFACT)
-        self.assertResolves(result, FX.summit_worktree_cached)
+        self.assertResolves(result, FX.summit_cached_spine)
         self.assertIn(f"sibling not checked out: {FX.summit_worktree / 'base-libraries'} is empty",
                       result.stderr)
 

@@ -35,7 +35,7 @@ This package replaces that pattern with two cheap reads:
 └── clean-cache         # prune the extraction cache
 ```
 
-The cache itself is **not** under the repo. It lives at:
+The cache itself is **not** under the repo. It normally lives at:
 
 ```
 <workspace-root>/.agents/caches/api-discovery/sources/<group>/<artifact>/<version>/
@@ -54,8 +54,17 @@ it is named `.git`, as in `.../tool-base/.git` with its worktrees in
 `.../tool-base/`: that folder stands for the main checkout.
 Otherwise, the default is the parent of the worktree.
 
+Siblings and the cache part ways in a worktree of a superproject, such
+as `.../summit/.claude/worktrees/<name>/`. Its repositories are its own
+submodule checkouts, so a consumer there, such as
+`.../summit/.claude/worktrees/<name>/tool-base/`, finds its siblings
+in the worktree, at the worktree's commits. The cache stays in the main
+checkout, `.../summit/.agents/caches/api-discovery/`, and every
+worktree shares it: an extracted entry never changes.
+
 To override, write the absolute path to an alternative root into
-`.workspace-root` next to this README (the file is gitignored). Each
+`.workspace-root` next to this README (the file is gitignored). The
+pointer sets the root of both siblings and the cache, as written. Each
 checkout reads its own pointer, so a linked worktree does not see the
 one in its main checkout.
 
