@@ -46,9 +46,11 @@ The cache itself is **not** under the repo. It lives at:
 `.../Spine/config/`). When the consumer repo is a linked git worktree,
 such as `.../Spine/config/.claude/worktrees/<name>/` of a Claude Code
 desktop session, the default is the parent of its main checkout, so
-the example still gives `/Users/<you>/Projects/Spine/`. This needs Git
-2.31 or later and a non-bare main repository; otherwise, the default
-is the parent of the worktree.
+the example still gives `/Users/<you>/Projects/Spine/`. The same goes
+for a worktree of a submodule: one of
+`.../summit/tool-base/.claude/worktrees/<name>/` gives `.../summit/`.
+This needs Git 2.31 or later and a non-bare main repository;
+otherwise, the default is the parent of the worktree.
 
 To override, write the absolute path to an alternative root into
 `.workspace-root` next to this README (the file is gitignored). Each

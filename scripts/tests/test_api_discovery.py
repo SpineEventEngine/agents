@@ -8,7 +8,10 @@ scripts must look next to the main checkout instead.
 
 The tests build a throwaway workspace with a consumer repository, a sibling
 clone, and a populated extraction cache, then run `discover` as a consumer
-would: from its copy under `.agents/scripts/api-discovery/`.
+would: from its copy under `.agents/scripts/api-discovery/`. The workspace
+also holds a `summit`-like superproject: its repositories are submodules,
+each with its own `config` and `.agents/shared` submodules, and a session
+may work in a worktree of one of them.
 
 They need `bash` and `git`. From the repository root:
 
@@ -89,6 +92,31 @@ class Fixture:
         self.bare_worktree = self.ws / "bare-wt"
         self.git(self.bare, "worktree", "add", "-q", str(self.bare_worktree), "master")
 
+        # Like `summit`: the repositories are submodules of a superproject,
+        # and each has its own `config` and `.agents/shared` submodules.
+        agents = self.new_repo(base / "src" / "agents")
+        shutil.copytree(SCRIPTS, agents / "scripts" / "api-discovery",
+                        ignore=shutil.ignore_patterns(".workspace-root"))
+        self.commit_all(agents)
+        config = self.new_repo(base / "src" / "config")
+        write_file(config / "README.md", "config\n")
+        self.commit_all(config)
+        tool_base = self.new_repo(base / "src" / "tool-base")
+        self.add_consumer(tool_base, agents=agents, config=config)
+        base_libraries = self.new_repo(base / "src" / "base-libraries")
+        write_file(base_libraries / "base" / "src" / "main" / "Base.java", "class Base {}\n")
+        self.commit_all(base_libraries)
+        self.summit = self.new_repo(base / "summit")
+        for repo in (tool_base, base_libraries):
+            self.git(self.summit, "submodule", "add", "-q", str(repo), repo.name)
+        self.git(self.summit, "submodule", "update", "-q", "--init", "--recursive")
+        self.commit_all(self.summit)
+        self.summit_sibling = self.summit / "base-libraries" / "base"
+        self.summit_cached = self.cache_entry(self.summit)
+        # A desktop session on `summit/tool-base`.
+        self.submodule_worktree = self.add_worktree(self.summit / "tool-base")
+        self.git(self.submodule_worktree, "submodule", "update", "-q", "--init")
+
         self.bin = base / "bin"
         self.bin.mkdir()
 
@@ -104,14 +132,28 @@ class Fixture:
         self.git(path, "init", "-q", "-b", "master")
         return path
 
-    def add_consumer(self, path: Path) -> None:
-        """Commits a consumer repository's files at `path`."""
+    def commit_all(self, repo: Path) -> None:
+        self.git(repo, "add", "-A")
+        self.git(repo, "commit", "-q", "-m", repo.name)
+
+    def add_consumer(self, path: Path, *, agents: Path | None = None,
+                     config: Path | None = None) -> None:
+        """Commits a consumer repository's files at `path`.
+
+        Given the `agents` repository, the scripts come from its `.agents/shared`
+        submodule, as in a real consumer; otherwise, they are a plain copy.
+        """
         dependency = path / "buildSrc" / "src" / "main" / "kotlin" / "io" / "spine" / "dependency"
         write_file(dependency / "local" / "Base.kt", DEP_FILE)
-        shutil.copytree(SCRIPTS, path / SCRIPTS_IN_CONSUMER,
-                        ignore=shutil.ignore_patterns(".workspace-root"))
-        self.git(path, "add", "-A")
-        self.git(path, "commit", "-q", "-m", "consumer")
+        if config is not None:
+            self.git(path, "submodule", "add", "-q", str(config), "config")
+        if agents is None:
+            shutil.copytree(SCRIPTS, path / SCRIPTS_IN_CONSUMER,
+                            ignore=shutil.ignore_patterns(".workspace-root"))
+        else:
+            self.git(path, "submodule", "add", "-q", str(agents), ".agents/shared")
+            (path / ".agents" / "scripts").symlink_to("shared/scripts")
+        self.commit_all(path)
 
     def add_worktree(self, repo: Path) -> Path:
         """Adds a worktree where the desktop app puts a session's worktree."""
@@ -146,6 +188,10 @@ def isolated_env(home: Path) -> dict[str, str]:
         "GIT_AUTHOR_EMAIL": "api-discovery-tests@example.com",
         "GIT_COMMITTER_NAME": "API Discovery Tests",
         "GIT_COMMITTER_EMAIL": "api-discovery-tests@example.com",
+        # The submodules are cloned from local paths.
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "protocol.file.allow",
+        "GIT_CONFIG_VALUE_0": "always",
     })
     return env
 
@@ -189,6 +235,22 @@ class DiscoverTest(unittest.TestCase):
                             FX.mono_sibling)
         self.assertResolves(self.discover(FX.mono_worktree / "consumer", SPINE_ARTIFACT),
                             FX.mono_sibling)
+
+    def test_submodule_finds_sibling_in_superproject(self) -> None:
+        self.assertResolves(self.discover(FX.summit / "tool-base", SPINE_ARTIFACT),
+                            FX.summit_sibling)
+
+    def test_submodule_finds_cache_in_superproject(self) -> None:
+        self.assertResolves(self.discover(FX.summit / "tool-base", OTHER_ARTIFACT),
+                            FX.summit_cached)
+
+    def test_submodule_worktree_finds_sibling_beside_main_checkout(self) -> None:
+        self.assertResolves(self.discover(FX.submodule_worktree, SPINE_ARTIFACT),
+                            FX.summit_sibling)
+
+    def test_submodule_worktree_finds_cache_beside_main_checkout(self) -> None:
+        self.assertResolves(self.discover(FX.submodule_worktree, OTHER_ARTIFACT),
+                            FX.summit_cached)
 
     def test_pointer_takes_precedence_in_worktree(self) -> None:
         alt = FX.base / "alt"
