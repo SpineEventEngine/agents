@@ -68,6 +68,46 @@ above):
 /** `KoverConfig` feeds the file into Kover. */
 ```
 
+## No coupling through doc comments
+
+A doc comment, in any language, states the contract of its own element. Do
+**not** enumerate the code around the element — the functions or cases that
+produce its input, its callers, or the consumers of its result ("used by …") —
+when the code of the element does not depend on them. Such a list couples
+pieces of code for no good reason: the doc has to change only because
+something else did.
+
+**The test:** would adding a new case elsewhere require editing this doc comment
+while the code under it stays the same? If so, the doc is coupled. Remove the
+enumeration rather than extend it, including one that already exists in a doc
+comment you are editing. Do not search unrelated files for such lists.
+
+It also helps to look from the other side: would a change there reach this code?
+If so, the dependency is real, and the doc may describe it. If not, the doc
+would become outdated with nothing here to reveal it, so leave the mention out.
+
+```kotlin
+// Wrong — each new kind of problem requires an edit here:
+/**
+ * @param problems The descriptions of the misplaced receptors, one per method,
+ *   as [severalReceptorAnnotations], [unsupportedReceptorAnnotation],
+ *   and [receptorAnnotationOnStatic] give them.
+ */
+
+// Right — says what the parameter is, not where it comes from:
+/**
+ * @param problems The descriptions of the misplaced receptors, one per method.
+ */
+```
+
+The contract itself stays in the doc, even when it is a list or mentions
+other code:
+
+- The rules in the documentation of an annotation that defines them, or
+  the values that a function accepts.
+- A real dependency: a required order of calls, a value that must stay in sync
+  with another one, or the moment when the framework calls a method.
+
 ## Protobuf doc comments
 
 These rules cover every doc comment in a `.proto` file, whatever it
