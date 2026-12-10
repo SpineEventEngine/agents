@@ -19,9 +19,10 @@ tests, and version-gate checks).
 
 The authoritative standards live in `.agents/`:
 
-- `.agents/guidelines/documentation.md` — commenting rules, TODO-comment
-  format, "file/dir names as code", widow/runt/orphan/river rule (with the
-  diagram at `.agents/guidelines/widow-runt-orphan.jpg`).
+- `.agents/guidelines/documentation.md` — commenting rules, no coupling
+  through doc comments (Check F), TODO-comment format, "file/dir names
+  as code", widow/runt/orphan/river rule (with the diagram at
+  `.agents/guidelines/widow-runt-orphan.jpg`).
 - `.agents/guidelines/english-style.md` — the English grammar, punctuation,
   and spelling catalog, with per-language "Never edit" protections (Check E).
 - `.agents/guidelines/protobuf.md` — Protobuf doc-comment paragraphs and
@@ -70,10 +71,11 @@ The authoritative standards live in `.agents/`:
 
 Checks **C**, **D**, and **E** — prose flow, terminology, and English usage —
 apply to the prose in **every** in-scope file, Protobuf/TypeScript/JavaScript/Go
-comments included. Checks **A** and **B** hold source-format structural rules
+comments included. Check **F** applies to doc comments in every language.
+Checks **A** and **B** hold source-format structural rules
 (A: JVM doc comments plus one Protobuf doc-comment rule; B: Markdown); the
 structural conventions of TSDoc/JSDoc and godoc are not yet encoded here, so for
-those languages review the prose (C/D/E) and leave their structure alone.
+those languages apply C–F and leave their structure alone.
 
 ### A. KDoc / Javadoc inside sources
 
@@ -204,6 +206,16 @@ Severity:
 This check reviews; it does not rewrite. For a bulk or branch-wide fix, the
 `proofread` skill applies the same catalog.
 
+### F. Coupling through doc comments
+
+Flag a new or modified doc comment that enumerates the producers of its
+element's input, its callers, or its consumers when the code of the element does
+not depend on them. Apply the tests and the exceptions from the "No coupling
+through doc comments" section of `.agents/guidelines/documentation.md`.
+
+This is a Should-fix, also when the diff only extends a list that was already
+there. Recommend removing the enumeration; never ask to complete or update it.
+
 ## Output format
 
 Three sections, in this order:
@@ -214,6 +226,7 @@ Three sections, in this order:
   meaning-distorting English errors (Check E).
 - **Should fix** — TODO format, inline-comment overuse in production,
   an unwanted or missing trailing `//` in a Protobuf doc comment (Check A),
+  an enumeration that couples a doc comment to other code (Check F),
   inline external links that should be footnote-style, missing typographic
   quotes (or unwanted ones), widow/runt/orphan/river paragraphs,
   fenced-vs-indented code blocks, KDoc/Javadoc body or Markdown lines

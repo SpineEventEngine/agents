@@ -69,6 +69,8 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
   person, role, or instruction that sanctioned the change — no "as decided by the repository
   owner", "per the operator's instruction", or "approved by …". Who decided belongs in the ADR,
   issue, or PR description, not in the source.
+- **KDoc states the contract of its own element.** When writing or editing KDoc, follow
+  `.agents/guidelines/documentation.md`, including its "No coupling through doc comments" section.
 
 ## MUST NOT DO
 
