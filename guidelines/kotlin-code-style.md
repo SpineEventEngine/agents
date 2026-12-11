@@ -79,8 +79,24 @@ every use site.
 To reduce the mental load of remembering whether a property is a real
 constant or not, we relaxed the constant-name rule.
 
-Following `SCREAMING_SNAKE_CASE` may still make sense for cases related to
-performance optimization.
+Following `SCREAMING_SNAKE_CASE` may still make sense for:
+
+* Performance optimization.
+* A `const val` meant to be used in annotation arguments. Such a value must
+  stay a compile-time constant, so its `const`-ness is part of its contract,
+  not an implementation detail, and the
+  [flexibility argument](#2-flexibility-to-changes) does not apply.
+  The screaming name tells readers that the value can be used in annotations.
+  For example, the suppression IDs of the CoreJvm Compiler, such as
+  `ReceptorRules.SUPPRESSION_ID` (`"ReceptorSignature"`):
+
+  ```kotlin
+  @Suppress(ReceptorRules.SUPPRESSION_ID)
+  ```
+
+  ```java
+  @SuppressWarnings(ReceptorRules.SUPPRESSION_ID)
+  ```
 
 ## Dependency objects
 
