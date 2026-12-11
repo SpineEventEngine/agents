@@ -11,7 +11,8 @@ description: >
   breaking PR (see "Sanctioned re-bumps"). Covers the idempotency gate, locating the
   published version value, choosing the increment, migrating deprecated
   `by extra(...)` declarations to `extra.set(...)`, committing the bump,
-  rebuilding reports, and resolving version conflicts.
+  rebuilding and committing the dependency reports, and resolving version
+  conflicts.
 ---
 
 # Bump the project version
@@ -63,21 +64,27 @@ The bump commit (step 4 of the Checklist):
   backticks around the version literal (for example, ``... -> `2.0.0``` ) and
   do not escape them as ``\````.
 
-The report commit (step 6 of the Checklist), made only when the build changed
-a report:
+The report commit (step 6 of the Checklist), made only after this
+invocation's bump commit and a successful step 5 build, and only when that
+build changed a report:
 
-- Stage only `docs/dependencies/pom.xml` and
-  `docs/dependencies/dependencies.md`.
+- Commit only `docs/dependencies/pom.xml` and
+  `docs/dependencies/dependencies.md`, whichever changed. Anything else
+  already staged stays out of this commit.
 - Use the exact subject `Update dependency reports`.
+- A report generated at another path is outside this grant: leave it
+  uncommitted and name it in the report.
 
 Nothing else is authorized: no `git push`, `git tag`, `git rebase`,
-`git commit --amend`, or any other history-writing operation. Those require a
-separate authorization (`.agents/guidelines/safety-rules.md` →
-*Commits and history-writing*).
+`git merge`, `git commit --amend`, or any other history-writing operation.
+Those require a separate authorization
+(`.agents/guidelines/safety-rules.md` → *Commits and history-writing*).
+Neither commit may conclude a merge: while a merge is in progress, resolve
+and stage `version.gradle.kts` per the Conflict Rule, then stop and report.
 
-If the bump cannot be performed cleanly (no diff to commit, conflicting
-staged files, build failures preceding the commit), report and stop — do not
-create the commit.
+If either commit cannot be made cleanly (nothing to commit, conflicting
+staged files, or a failed step 5 build before the report commit), report and
+stop without creating it.
 
 ## Idempotency gate
 
@@ -269,7 +276,9 @@ version. No other reason — including a large commit — justifies a second bum
    The build applies and compiles `version.gradle.kts`, so it also catches a
    malformed migration — for example, an alias whose source `val` was left out
    of scope. If it fails on the migrated file, correct `version.gradle.kts`
-   (step 2) and rebuild before proceeding.
+   (step 2) and rebuild. Then stop and report instead of going on to step 6:
+   the correction is uncommitted, and this skill's grant covers neither a
+   second `version.gradle.kts` commit nor an amend.
 
    A version-only bump touches no `.proto` and no compiled code, so it needs no
    clean: per `.agents/guidelines/running-builds.md`, `clean build` is reserved
@@ -290,6 +299,18 @@ version. No other reason — including a large commit — justifies a second bum
    ```text
    Update dependency reports
    ```
+
+   Name the report files that changed in the commit itself, so that nothing
+   else in the index is included (`git add` a report first if it is new):
+
+   ```bash
+   git commit -m 'Update dependency reports' -- \
+       docs/dependencies/pom.xml docs/dependencies/dependencies.md
+   ```
+
+   Some repositories generate these reports at other paths, such as `pom.xml`
+   and `dependencies.md` in the root. Those are outside this skill's grant:
+   leave them uncommitted and name them in the report.
 
    If the PR has the `License Reports` workflow, make sure the branch modifies
    `docs/dependencies/pom.xml` and `docs/dependencies/dependencies.md`.
@@ -331,7 +352,8 @@ version. No other reason — including a large commit — justifies a second bum
 
    Use the actual merge target for `BASE` when it is not `master`. Also confirm
    `git status --short` has no
-   uncommitted changes created by the version bump or report regeneration.
+   uncommitted changes created by the version bump or report regeneration,
+   apart from reports that step 6 leaves uncommitted.
 
 ## Conflict Rule
 
@@ -344,6 +366,7 @@ When merging a base branch into a feature branch:
 
 Do not require a completely clean worktree if unrelated user changes are
 present. Instead, make sure no uncommitted changes were created by the version
-bump or report regeneration.
+bump or report regeneration, apart from reports that step 6 leaves
+uncommitted.
 
 [version-policy]: ../../guidelines/version-policy.md

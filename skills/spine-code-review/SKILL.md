@@ -42,7 +42,7 @@ The standards live in `.agents/`:
 - `.agents/guidelines/coding.md` — repo-specific idioms and formatting.
 - `.agents/guidelines/safety-rules.md` — hard constraints (no reflection
   without approval, no analytics/telemetry, no unsafe code, no auto-updating
-  external dependencies without a request).
+  external dependencies without an explicit request).
 - `.agents/guidelines/testing.md` — Kotest assertions preferred, stubs not mocks.
 - `.agents/guidelines/project-structure-expectations.md` — module/source-set layout.
 - `.agents/guidelines/version-policy.md` — version bumps are required only when the
@@ -99,9 +99,10 @@ The standards live in `.agents/`:
      exists and its `MaxLineLength.maxLineLength` differs from
      `max-line-length` in `.agents/guidelines/coding.md`, note the drift as a
      **Should fix** and ask to align them.
-4. Check the repo safety rules: reflection, telemetry, unsafe code, and
-   dependency bumps that weren't requested. (Coroutine-blocking and other
-   Kotlin concurrency safety are covered by `kotlin-engineer`.)
+4. Check the repo safety rules: reflection, telemetry, unsafe code, I/O on
+   the main thread, and dependency bumps that weren't requested.
+   (Coroutine-blocking and other Kotlin concurrency safety are covered by
+   `kotlin-engineer`.)
 5. Check tests: every functional change should have tests using Kotest assertions
    and stubs (not mocks).
 6. Check the version gate:
