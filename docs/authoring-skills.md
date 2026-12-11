@@ -132,7 +132,7 @@ which other runtimes also parse.
       2026: in a comparison on four diffs it found 3 reference defects on
       `sonnet` and 14 on the session's model, at about 1.8 times the tokens
       of the previous reviewer pair (see
-      `.agents/tasks/reviewer-roster-comparison.md`).
+      [reviewer-roster-comparison.md](reviewer-roster-comparison.md)).
 - A wrapper may also set `effort` (`low`, `medium`, `high`, `xhigh`, `max`):
   how hard the model works. No wrapper sets it yet. Without it, a subagent
   pinned to a model other than the session's runs at that model's default

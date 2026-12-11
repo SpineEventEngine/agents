@@ -1,16 +1,14 @@
----
-slug: reviewer-roster-comparison
-branch: claude/eager-northcutt-ce1b4a
-owner: claude
-status: done
-started: 2026-12-11
----
+# Reviewer roster comparison
+
+An experiment run on 2026-12-11 by a Claude Code session (Claude Fable 5.2), which is the "I"
+of this report. It is the evidence behind the model tier of the `spine-code-review` subagent
+(see [authoring-skills.md](authoring-skills.md) § "Claude wrappers and model tiers").
 
 ## Goal
 
 Measure whether one reviewer that applies both Kotlin review skills (`kotlin-engineer` and
 `spine-code-review`) does as well as the two parallel reviewer subagents that the pre-PR check
-dispatches today. The outcome is this note. No skill, wrapper, or guideline was changed by
+dispatches today. The outcome is this report. No skill, wrapper, or guideline was changed by
 this experiment.
 
 ## Result in short
@@ -345,26 +343,10 @@ No change was made. Whether the extra recall is worth the extra tokens is for th
   a Claude subagent, not run in Codex.
 - **`review-docs` left out.** Documentation findings were treated as out of scope.
 
-## Plan
+## Outcome
 
-- [x] Read the two reviewer skills, their wrappers, `pre-pr`, and the eval method
-- [x] Pick four diffs and prepare isolated clones
-- [x] Get the go-ahead for 15 runs
-- [x] Run A, B-session, and B-sonnet
-- [x] Build the reference lists and grade every finding
-- [x] Write this note
-- [x] Get the go-ahead for the control cell and run it (4 runs)
-- [x] Grade the control cell and revise the recommendation
-- [ ] Repeat runs to measure variance (not requested)
-
-## Log
-
-- 2026-12-11 — diffs chosen, clones prepared, 15 runs approved by the user
-- 2026-12-11 22:14 — 15 runs finished; graded inline; note written, left uncommitted
-- 2026-12-11 22:29 — control cell (4 runs) approved by the user, run, and graded; the
-  recommendation changed from "undecided" to "keep two reviewers"
-- 2026-12-11 22:29 — raw run records and prompts are kept outside the repository, in the shared
-  notes folder of the session group
-- 2026-12-11 — the maintainer chose to keep two reviewers and to move `spine-code-review`
-  to the session's model; `model: inherit` is set in `claude/agents/spine-code-review.md` on
-  branch `claude/goofy-hellman-c55ad9` (pull request 67), which also carries this note
+- The maintainer chose to keep two reviewers and to move `spine-code-review` to the session's
+  model: `claude/agents/spine-code-review.md` declares `model: inherit` since December 2026.
+- Repeat runs to measure variance were not made.
+- The raw run records and the reviewer prompts were kept outside the repository and are not
+  preserved with this report.

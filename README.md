@@ -23,7 +23,7 @@ pull, with **no file churn in any consumer's pull requests**.
     scripts/      # shared helper scripts invoked by skills and agent hooks
     guidelines/   # shared prose guidance (coding, testing, safety, docs, …) + _TOC.md
     claude/       # Claude Code wrappers: commands/ (slash commands) and agents/ (subagents)
-    docs/         # documentation about THIS repo (project.md and the authoring guide)
+    docs/         # documentation about THIS repo (project.md, the authoring guide, reports)
 
 The same content is also exposed under `.agents/` via in-repo symlinks, so a
 skill's own repo-rooted references (e.g. `.agents/guidelines/coding.md`)
