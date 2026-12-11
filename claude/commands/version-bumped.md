@@ -20,5 +20,6 @@ Follow the `version-bumped` skill exactly:
   Do not bump.
 - Exit 1 → run the `bump-version` skill to recover (it owns the policy),
   then re-run the check once to confirm. Do not loop.
-- Recovery may commit the bump — the `bump-version` skill's `SKILL.md`
-  declares it in its `## Commit authorization` section.
+- Recovery may commit the bump and the regenerated dependency reports — the
+  `bump-version` skill's `SKILL.md` declares both in its
+  `## Commit authorization` section.

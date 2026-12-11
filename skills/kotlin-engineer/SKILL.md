@@ -106,10 +106,7 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
 
 ## Output Format
 
-When producing code:
-
-1. A short plan (1–3 bullets) of what's changing.
-2. The code.
-3. A checklist of the non-obvious MUST rules applied.
+When producing code: no fixed reply format. If a MUST rule shaped the change
+in a way a reader would not expect, say so in one line.
 
 When reviewing code: call out MUST-DO / MUST-NOT violations explicitly and suggest the minimal fix. End with a one-line verdict — `APPROVE`, `APPROVE WITH CHANGES`, or `REQUEST CHANGES` — so orchestrators such as `pre-pr` can aggregate the result. Use `APPROVE` when no MUST rules are violated.

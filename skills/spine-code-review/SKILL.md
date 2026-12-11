@@ -4,9 +4,10 @@ description: >
   Reviews Kotlin, Java, and build changes in this repo against repo-specific Spine
   rules: the AGENTS.md code-review filter, safety rules, testing policy, and
   the version gate. Defers general Kotlin language, API, coroutine/Flow, and
-  null-safety standards to the `kotlin-engineer` skill. Use after any
-  non-trivial code edit, before opening a PR, or when asked for a code review.
-  Read-only; does not run builds.
+  null-safety standards to the `kotlin-engineer` skill, and Gradle build-logic
+  rules to the `gradle-review` skill. Use after any non-trivial code edit,
+  before opening a PR, or when asked for a code review. Read-only; does not
+  run builds.
 ---
 
 # Code review (repo-specific)
@@ -33,6 +34,14 @@ in parallel (the `pre-pr` skill dispatches both). If you run standalone and
 spot a clear `kotlin-engineer`-owned violation, note it briefly as a pointer to
 `kotlin-engineer` rather than re-deriving its rules.
 
+`gradle-review` is the authority for Gradle build logic: the Spine task
+conventions (`group`, `description`), the upstream Gradle best practices, and
+Groovy/Kotlin DSL mixing. **Do not duplicate its checks.** On a build file you
+still own the checks below: the safety rules, the version gate, line length,
+and whitespace. The `pre-pr` skill dispatches `gradle-review` in parallel for
+Gradle changes. If you run standalone and spot a clear `gradle-review`-owned
+violation, note it briefly as a pointer to `gradle-review`.
+
 This skill owns everything below.
 
 ## Authoritative standards
@@ -40,9 +49,10 @@ This skill owns everything below.
 The standards live in `.agents/`:
 
 - `.agents/guidelines/coding.md` — repo-specific idioms and formatting.
-- `.agents/guidelines/safety-rules.md` and `.agents/guidelines/advanced-safety-rules.md` — hard
-  constraints (no reflection without approval, no analytics/telemetry, no
-  unsafe code, no auto-updating external dependencies).
+- `.agents/guidelines/safety-rules.md` — hard constraints (no reflection
+  without approval, no analytics/telemetry, no unsafe code, no auto-updating
+  external dependencies without an explicit request; `dependency-audit`
+  checks the last one, not this skill).
 - `.agents/guidelines/testing.md` — Kotest assertions preferred, stubs not mocks.
 - `.agents/guidelines/project-structure-expectations.md` — module/source-set layout.
 - `.agents/guidelines/version-policy.md` — version bumps are required only when the
@@ -73,7 +83,6 @@ The standards live in `.agents/`:
      `.agents/skills/kotlin-jvm-tester/SKILL.md`.
    - No type names in variable names.
    - No string duplication — use companion-object constants.
-   - No mixing Groovy/Kotlin DSL in build logic.
    - No double empty lines (collapse to a single empty line); no trailing whitespace.
    - Line length. Read the limit from `.agents/guidelines/coding.md`
      frontmatter (`max-line-length`) — the single source of truth, present
@@ -99,9 +108,14 @@ The standards live in `.agents/`:
      exists and its `MaxLineLength.maxLineLength` differs from
      `max-line-length` in `.agents/guidelines/coding.md`, note the drift as a
      **Should fix** and ask to align them.
-4. Check the repo safety rules: reflection, telemetry, unsafe code, and
-   dependency bumps that weren't requested. (Coroutine-blocking and other
-   Kotlin concurrency safety are covered by `kotlin-engineer`.)
+4. Check the repo safety rules: reflection, telemetry, unsafe code, and I/O
+   on the main thread. (Coroutine-blocking and other Kotlin concurrency
+   safety are covered by `kotlin-engineer`.) Report every use of reflection
+   or unsafe code that the diff adds as a **Must fix**, and state that it
+   needs the user's explicit approval. A diff does not show whether approval
+   was given; the user's confirmation resolves the finding. Do not judge
+   whether a dependency version change was requested: a diff does not show
+   the request. `dependency-audit` reviews the dependency changes themselves.
 5. Check tests: every functional change should have tests using Kotest assertions
    and stubs (not mocks).
 6. Check the version gate:

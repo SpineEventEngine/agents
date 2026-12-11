@@ -2,8 +2,9 @@
 
 This repository is the single source of truth for the AI-agent assets shared
 across the [Spine SDK](https://github.com/SpineEventEngine) organisation:
-**skills, scripts, and guidelines** used by Claude Code, Codex, Junie, and other
-compatible agents.
+**skills, scripts, and guidelines** used by Claude Code and Codex. The role
+of each agent is described in the
+[skill-authoring guide](docs/authoring-skills.md#target-agents).
 
 ## How it is consumed
 
@@ -22,7 +23,7 @@ pull, with **no file churn in any consumer's pull requests**.
     scripts/      # shared helper scripts invoked by skills and agent hooks
     guidelines/   # shared prose guidance (coding, testing, safety, docs, …) + _TOC.md
     claude/       # Claude Code wrappers: commands/ (slash commands) and agents/ (subagents)
-    docs/         # documentation about THIS repo (project.md and the authoring guide)
+    docs/         # documentation about THIS repo (project.md, the authoring guide, reports)
 
 The same content is also exposed under `.agents/` via in-repo symlinks, so a
 skill's own repo-rooted references (e.g. `.agents/guidelines/coding.md`)
