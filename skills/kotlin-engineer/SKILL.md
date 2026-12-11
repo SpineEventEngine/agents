@@ -74,6 +74,10 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
   live in the file facade class (`XxxKt`), so their source position does not affect the class's
   initialization — enum entries may use `private` values declared below the enum. See
   `.agents/guidelines/kotlin-code-style.md` § "Main declaration first".
+- **Comments on annotations trail them.** A comment explaining an annotation, such as a
+  suppression's reason, goes after it on the same line — never on its own line above it. When the
+  line gets too long, wrap the annotation's arguments one per line and put the comment after the
+  closing `)`. See `.agents/guidelines/kotlin-code-style.md` § "Comments on annotations".
 - **KDoc states the contract of its own element.** When writing or editing KDoc, follow
   `.agents/guidelines/documentation.md`, including its "No coupling through doc comments" section.
 

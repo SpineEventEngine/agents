@@ -182,6 +182,34 @@ with IntelliJ IDEA.
 Please do. Framework users and developers need to know the reason why
 a warning was suppressed.
 
+### Put the comment after the annotation
+
+A comment that explains an annotation, such as the reason for a suppression,
+goes after the annotation, at the end of the same line:
+
+```java
+@SuppressWarnings("unchecked") // The cache stores only values of type T.
+```
+
+Never put such a comment on its own line before the annotation. There, it
+reads as a comment on the whole declaration rather than on the annotation.
+
+When the annotation and its comment do not fit within the line limit, wrap
+the annotation's arguments, one per line, inside the array initializer with
+the 8-space continuation indent. The comment then follows the closing `})`:
+
+```java
+@SuppressWarnings({
+        MisplacedReceptorAnnotationError.SUPPRESSION_ID,
+        "MisplacedReceptor"
+}) // Rejected at runtime.
+```
+
+Do not move the comment above the annotation to make the line fit.
+
+The same rule holds for
+[Kotlin](kotlin-code-style.md#comments-on-annotations).
+
 ## Comment separators for sections of a class
 
 Use such comment separators if you need to split a class into sections:

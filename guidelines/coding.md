@@ -85,9 +85,16 @@ detekt config with this guideline.
   a long generated identifier): prefer a restructure — an intermediate
   `val`, a reference-style Markdown link, or an alias. When no
   restructure is reasonable, annotate the declaration with
-  `@Suppress("MaxLineLength")` and a brief `// Reason: …` comment. Use
-  `@file:Suppress("MaxLineLength")` only for file-scope cases such as a
-  long import that cannot be aliased.
+  `@Suppress("MaxLineLength")` followed by a brief `// Reason: …` comment
+  on the same line. Use `@file:Suppress("MaxLineLength")` only for
+  file-scope cases such as a long import that cannot be aliased.
+
+- **An annotation with a trailing comment** (the reason for a suppression,
+  say): wrap the annotation's arguments, one per line, and keep the comment
+  after the closing parenthesis. Never move the comment to its own line
+  above the annotation. See [Kotlin](kotlin-code-style.md#comments-on-annotations)
+  and [Java](java-code-style.md#put-the-comment-after-the-annotation)
+  code style.
 
 ### Scope
 
