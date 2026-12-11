@@ -139,8 +139,8 @@ When an artifact is **renamed or removed**:
   declared in `lib/` or `test/` (and vice versa).
 - **No Groovy scripts among the dependency declarations.** Everything under
   `buildSrc/src/main/kotlin/io/spine/dependency/` must be `.kt` or
-  `.gradle.kts`. Catch any `.gradle` file slipping in there. Elsewhere in `buildSrc/`, the
-  `gradle-review` skill reports Groovy/Kotlin DSL mixing.
+  `.gradle.kts`. Catch any `.gradle` file slipping in there. Elsewhere in
+  `buildSrc/`, the `gradle-review` skill reports Groovy/Kotlin DSL mixing.
 
 ### F. Kotlin version cap
 The SDK's Kotlin must never exceed the Kotlin embedded in the Gradle version of

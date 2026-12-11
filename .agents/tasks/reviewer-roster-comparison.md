@@ -10,7 +10,8 @@ started: 2026-12-11
 
 Measure whether one reviewer that applies both Kotlin review skills (`kotlin-engineer` and
 `spine-code-review`) does as well as the two parallel reviewer subagents that the pre-PR check
-dispatches today. The outcome is this note. No skill, wrapper, or guideline was changed.
+dispatches today. The outcome is this note. No skill, wrapper, or guideline was changed by
+this experiment.
 
 ## Result in short
 

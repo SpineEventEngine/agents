@@ -284,9 +284,10 @@ then exits `1` and sends you to the Checklist (see "Conflict Rule").
    The build applies and compiles `version.gradle.kts`, so it also catches a
    malformed migration — for example, an alias whose source `val` was left out
    of scope. If it fails on the migrated file, correct `version.gradle.kts`
-   (step 2) and rebuild. Then stop and report instead of going on to step 6:
-   the correction is uncommitted, and this skill's grant covers neither a
-   second `version.gradle.kts` commit nor an amend.
+   (step 2) and rebuild. Then stop and report, even if the rebuild passes,
+   instead of going on to step 6: the correction is uncommitted, and this
+   skill's grant covers neither a second `version.gradle.kts` commit nor an
+   amend.
 
    A version-only bump touches no `.proto` and no compiled code, so it needs no
    clean: per `.agents/guidelines/running-builds.md`, `clean build` is reserved

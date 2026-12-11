@@ -51,7 +51,8 @@ The standards live in `.agents/`:
 - `.agents/guidelines/coding.md` — repo-specific idioms and formatting.
 - `.agents/guidelines/safety-rules.md` — hard constraints (no reflection
   without approval, no analytics/telemetry, no unsafe code, no auto-updating
-  external dependencies without an explicit request).
+  external dependencies without an explicit request; `dependency-audit`
+  checks the last one, not this skill).
 - `.agents/guidelines/testing.md` — Kotest assertions preferred, stubs not mocks.
 - `.agents/guidelines/project-structure-expectations.md` — module/source-set layout.
 - `.agents/guidelines/version-policy.md` — version bumps are required only when the
@@ -110,11 +111,11 @@ The standards live in `.agents/`:
 4. Check the repo safety rules: reflection, telemetry, unsafe code, and I/O
    on the main thread. (Coroutine-blocking and other Kotlin concurrency
    safety are covered by `kotlin-engineer`.) Report every use of reflection
-   or unsafe code that the diff adds as a **Must fix** that needs the user's
-   explicit approval: a diff does not show whether approval was given, and
-   the user's confirmation settles the finding. Do not judge whether a
-   dependency version change was requested: a diff does not show the
-   request. `dependency-audit` reviews the dependency changes themselves.
+   or unsafe code that the diff adds as a **Must fix**, and state that it
+   needs the user's explicit approval. A diff does not show whether approval
+   was given; the user's confirmation resolves the finding. Do not judge
+   whether a dependency version change was requested: a diff does not show
+   the request. `dependency-audit` reviews the dependency changes themselves.
 5. Check tests: every functional change should have tests using Kotest assertions
    and stubs (not mocks).
 6. Check the version gate:
