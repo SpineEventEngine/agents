@@ -17,6 +17,7 @@ The line-length limit is defined by `max-line-length` in the frontmatter of
 * [Dependency objects](#dependency-objects)
 * [Extension functions and properties](#extension-functions-and-properties)
 * [Main declaration first](#main-declaration-first)
+* [Comments on annotations](#comments-on-annotations)
 * [Formatting `String` literals](#formatting-string-literals)
 
 ---
@@ -172,6 +173,38 @@ initialized in source order within the facade class.
 
 A file with no main type, such as a [`<Type>Exts.kt`](#extension-functions-and-properties)
 file or another file of top-level functions, keeps the order that reads best.
+
+## Comments on annotations
+
+A comment that explains an annotation, such as the reason for a suppression,
+goes after the annotation, at the end of the same line:
+
+```kotlin
+@Suppress("UNUSED_PARAMETER") // The receptors never read their parameters.
+```
+
+Never put such a comment on its own line before the annotation. There, it
+reads as a comment on the whole declaration rather than on the annotation.
+
+Start the comment with the reason itself, not with a `Reason:` prefix.
+Placed after the annotation, the comment already reads as the reason, and
+the prefix only takes up the line.
+
+When the annotation and its comment do not fit within the line limit, wrap
+the annotation's arguments, one per line. The comment then follows the
+closing parenthesis:
+
+```kotlin
+@Suppress(
+    DeprecatedResultError.SUPPRESSION_ID,
+    ReceptorRules.SUPPRESSION_ID
+) // Rejected at runtime.
+```
+
+Do not move the comment above the annotation to make the line fit.
+
+The same rule holds for
+[Java](java-code-style.md#put-the-comment-after-the-annotation).
 
 ## Formatting `String` literals
 
