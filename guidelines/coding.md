@@ -85,8 +85,8 @@ detekt config with this guideline.
   a long generated identifier): prefer a restructure — an intermediate
   `val`, a reference-style Markdown link, or an alias. When no
   restructure is reasonable, annotate the declaration with
-  `@Suppress("MaxLineLength")` followed by a brief `// Reason: …` comment
-  on the same line. Use `@file:Suppress("MaxLineLength")` only for
+  `@Suppress("MaxLineLength")` followed by a brief comment on the same
+  line that says why. Use `@file:Suppress("MaxLineLength")` only for
   file-scope cases such as a long import that cannot be aliased.
 
 - **An annotation with a trailing comment** (the reason for a suppression,

@@ -61,10 +61,10 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
 - **Named arguments for 3+ parameters** — prevents silent argument swaps at call sites.
 - **Deprecated API only on the operator's explicit instruction.** When a human operator directs
   you to use a deprecated API, confine the call to the narrowest scope and suppress the warning
-  right there — `@Suppress("DEPRECATION")` (`"DEPRECATION_ERROR"` for error-level) with a
-  `// Reason: …` comment that states only why the deprecated API is still needed and which
+  right there — `@Suppress("DEPRECATION")` (`"DEPRECATION_ERROR"` for error-level) followed by
+  a comment on the same line that states only why the deprecated API is still needed and which
   replacement to migrate to, e.g.
-  `// Reason: backward compatibility with Order.legacyId; migrate to Order.id.`
+  `@Suppress("DEPRECATION") // Backward compatibility with Order.legacyId; migrate to Order.id.`
   That comment, like any other code, comment, or doc comment, must not name or allude to the
   person, role, or instruction that sanctioned the change — no "as decided by the repository
   owner", "per the operator's instruction", or "approved by …". Who decided belongs in the ADR,
@@ -75,9 +75,10 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
   initialization — enum entries may use `private` values declared below the enum. See
   `.agents/guidelines/kotlin-code-style.md` § "Main declaration first".
 - **Comments on annotations trail them.** A comment explaining an annotation, such as a
-  suppression's reason, goes after it on the same line — never on its own line above it. When the
-  line gets too long, wrap the annotation's arguments one per line and put the comment after the
-  closing `)`. See `.agents/guidelines/kotlin-code-style.md` § "Comments on annotations".
+  suppression's reason, goes after it on the same line — never on its own line above it — and
+  has no `Reason:` prefix. When the line gets too long, wrap the annotation's arguments one per
+  line and put the comment after the closing `)`.
+  See `.agents/guidelines/kotlin-code-style.md` § "Comments on annotations".
 - **KDoc states the contract of its own element.** When writing or editing KDoc, follow
   `.agents/guidelines/documentation.md`, including its "No coupling through doc comments" section.
 

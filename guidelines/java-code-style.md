@@ -194,6 +194,10 @@ goes after the annotation, at the end of the same line:
 Never put such a comment on its own line before the annotation. There, it
 reads as a comment on the whole declaration rather than on the annotation.
 
+Start the comment with the reason itself, not with a `Reason:` prefix.
+Placed after the annotation, the comment already reads as the reason, and
+the prefix only takes up the line.
+
 When the annotation and its comment do not fit within the line limit, wrap
 the annotation's arguments, one per line, inside the array initializer with
 the 8-space continuation indent. The comment then follows the closing `})`:
