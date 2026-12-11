@@ -71,8 +71,9 @@ invocation's bump commit and a successful step 5 build, and only when that
 build changed a report:
 
 - Commit only `docs/dependencies/pom.xml` and
-  `docs/dependencies/dependencies.md`, whichever changed. Anything else
-  already staged stays out of this commit.
+  `docs/dependencies/dependencies.md`, and of these only a report that the
+  step 5 build changed and that had no uncommitted changes before the
+  build. Anything else already staged stays out of this commit.
 - Use the exact subject `Update dependency reports`.
 - A report generated at another path is outside this grant: leave it
   uncommitted and name it in the report.
@@ -275,7 +276,18 @@ then exits `1` and sends you to the Checklist (see "Conflict Rule").
    touched it, so the convention keeps the current version of `master`
    readable straight from the file listing.
 
-5. Run the build to verify the bump and regenerate reports:
+5. Run the build to verify the bump and regenerate reports.
+
+   First note whether either report already has uncommitted changes. Step 6
+   needs this to tell the build's changes from earlier edits. Empty output
+   means that both reports are clean:
+
+   ```bash
+   git status --short -- \
+       docs/dependencies/pom.xml docs/dependencies/dependencies.md
+   ```
+
+   Then build:
 
    ```bash
    ./gradlew build
@@ -302,20 +314,28 @@ then exits `1` and sends you to the Checklist (see "Conflict Rule").
    `docs/dependencies/pom.xml` and `docs/dependencies/dependencies.md` when
    those reports are configured.
 
-6. If `docs/dependencies/pom.xml` or `docs/dependencies/dependencies.md` changed,
-   commit those generated files separately:
+6. Commit the dependency reports that the step 5 build changed, separately:
 
    ```text
    Update dependency reports
    ```
 
-   Name the report files that changed in the commit itself, so that nothing
-   else in the index is included (`git add` a report first if it is new):
+   Run the `git status --short` command of step 5 again. A report belongs in
+   this commit only when it is listed now and was clean before the build.
+   Name exactly those reports in the commit itself (`git add` a report first
+   if it is new), so that neither an untouched report nor anything else in
+   the index is included. `git commit -- <paths>` commits the whole working
+   copy of every path it names. For example, when the build changed only the
+   POM:
 
    ```bash
-   git commit -m 'Update dependency reports' -- \
-       docs/dependencies/pom.xml docs/dependencies/dependencies.md
+   git commit -m 'Update dependency reports' -- docs/dependencies/pom.xml
    ```
+
+   A report that already had uncommitted changes before the build stays
+   uncommitted: its content now mixes those edits with the build's, and this
+   skill's grant does not cover them. Name it in the report. If no report
+   qualifies, make no commit.
 
    Some repositories generate these reports at other paths, such as `pom.xml`
    and `dependencies.md` in the root. Those are outside this skill's grant:

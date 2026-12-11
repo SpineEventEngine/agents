@@ -110,14 +110,28 @@ Pre-PR progress:
       `buildSrc/src/main/kotlin/io/spine/dependency/` (`dependency-audit`
       owns that directory);
     - a changed `.kt` or `.java` file under a `src/main/` directory outside
-      `buildSrc/` imports the Gradle API, which marks production code of a
-      Gradle plugin. The command below lists such files; any output sets the
+      `buildSrc/` is production code of a Gradle plugin, as scope 3 of the
+      `gradle-review` skill detects it. Either the file refers to the Gradle
+      API (`org.gradle.`, imported or fully qualified), or its module is a
+      Gradle plugin: the module's build file has a `gradlePlugin {` block, or
+      the module ships a `META-INF/gradle-plugins/*.properties` descriptor.
+      The module test catches a class that only inherits a project-local
+      base class. The command below lists such files; any output sets the
       class:
 
       ```bash
       git diff <base>...HEAD --name-only --diff-filter=d -- '*.kt' '*.java' \
         | grep -E '(^|/)src/main/' | grep -v '^buildSrc/' \
-        | xargs grep -lE '^import (static )?org\.gradle\.'
+        | while IFS= read -r f; do
+            m="${f%%src/main/*}"   # the module directory; empty for the root
+            if grep -qE 'org\.gradle\.' "$f" \
+              || grep -qsE 'gradlePlugin[[:space:]]*\{' \
+                   "${m}build.gradle.kts" "${m}build.gradle" \
+              || find "${m}src/main/resources/META-INF/gradle-plugins" \
+                   -name '*.properties' 2>/dev/null | grep -q .; then
+              echo "$f"
+            fi
+          done
       ```
 
 ### 2. Version-bump check

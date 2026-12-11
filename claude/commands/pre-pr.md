@@ -29,7 +29,9 @@ Follow the `pre-pr` skill exactly:
     `*.gradle.kts` or Groovy `*.gradle` file other than the root
     `version.gradle.kts`; in the `config` repository, a file under
     `buildSrc/` outside `io/spine/dependency/`; or a `.kt`/`.java` file under
-    `src/main/` that imports `org.gradle.*` (Gradle plugin production code).
+    `src/main/` that is Gradle plugin production code: it refers to
+    `org.gradle.*`, or its module declares `gradlePlugin` or ships a plugin
+    descriptor (the skill gives the command).
     It runs alongside the other reviewers the same files select.
   - `review-docs` whenever a changed hunk touches doc-comment or prose lines:
     any `.md` or `.proto` change (a proto edit dispatches it in addition to
