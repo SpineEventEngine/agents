@@ -124,11 +124,14 @@ which other runtimes also parse.
       optimized for batched tool calls (`dependency-audit`).
     - `sonnet` — procedural edits and checklist reviews that involve some
       judgment (`bump-gradle`, `dependency-update`, `move-files`,
-      `proofread`, and the `spine-code-review`, `review-docs`, and
-      `gradle-review` agents).
+      `proofread`, and the `review-docs` and `gradle-review` agents).
     - omit the field (commands) or `inherit` (agents) — deep-reasoning work
       where the user's session model should govern: code translation, test
-      and prose authoring, and the `kotlin-engineer` review.
+      and prose authoring, and the `kotlin-engineer` and `spine-code-review`
+      reviews. `spine-code-review` moved here from `sonnet` in December
+      2026: in a comparison on four diffs it found 3 reference defects on
+      `sonnet` and 14 on the session's model, at about 1.8 times the tokens
+      for the reviewer pair.
 - A wrapper may also set `effort` (`low`, `medium`, `high`, `xhigh`, `max`):
   how hard the model works. No wrapper sets it yet. Without it, a subagent
   pinned to a model other than the session's runs at that model's default

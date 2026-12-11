@@ -46,7 +46,9 @@ Bump progress:
 *advances* the version relative to base. Do not add another bump just because
 the branch grew — even a large commit does not warrant a second bump. The only
 exceptions are the sanctioned re-bumps (a published-version collision or
-reclassification to a breaking PR) listed under the Idempotency gate below.
+reclassification to a breaking PR) listed under the Idempotency gate below,
+and the bump that the Conflict Rule requires after a base merge left the
+version not above base.
 Note that the `Bump version ->` *subject* is not unique to bump commits: per
 the [policy][version-policy], every commit touching `version.gradle.kts` uses
 it, including syntax-only edits that leave the version value unchanged.
@@ -157,8 +159,14 @@ only when the prior bump no longer satisfies policy:
   advance to the next multiple of 10 (Checklist step 3), which is higher than
   the `+1` already applied.
 
-In either case, skip this gate and run the Checklist once more to advance the
-version. No other reason — including a large commit — justifies a second bump.
+In either case, skip only the "already bumped" stop of this gate and run the
+Checklist once more to advance the version. The other stops still apply:
+`on base branch`, `N/A`, and exit `2`. State the sanctioned reason in the
+report. No other reason — including a large commit — justifies skipping the
+stop.
+
+A base merge that leaves the version not above base needs no skip: the gate
+then exits `1` and sends you to the Checklist (see "Conflict Rule").
 
 ## Checklist
 
@@ -346,7 +354,8 @@ version. No other reason — including a large commit — justifies a second bum
      commit's change to the file. Exactly one advancing commit is expected.
      More than one advancing commit is over-bumped: legitimate only after a
      deliberate sanctioned re-bump (a published-version collision or a
-     breaking-scope reclassification — see "Sanctioned re-bumps"); otherwise
+     breaking-scope reclassification — see "Sanctioned re-bumps"), or after
+     a base merge that required a new bump (see "Conflict Rule"); otherwise
      the idempotency gate was bypassed on an earlier run. Report it rather
      than adding yet another bump.
 

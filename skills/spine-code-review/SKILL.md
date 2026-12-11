@@ -107,10 +107,14 @@ The standards live in `.agents/`:
      exists and its `MaxLineLength.maxLineLength` differs from
      `max-line-length` in `.agents/guidelines/coding.md`, note the drift as a
      **Should fix** and ask to align them.
-4. Check the repo safety rules: reflection, telemetry, unsafe code, I/O on
-   the main thread, and dependency bumps that weren't requested.
-   (Coroutine-blocking and other Kotlin concurrency safety are covered by
-   `kotlin-engineer`.)
+4. Check the repo safety rules: reflection, telemetry, unsafe code, and I/O
+   on the main thread. (Coroutine-blocking and other Kotlin concurrency
+   safety are covered by `kotlin-engineer`.) Report every use of reflection
+   or unsafe code that the diff adds as a **Must fix** that needs the user's
+   explicit approval: a diff does not show whether approval was given, and
+   the user's confirmation settles the finding. Do not judge whether a
+   dependency version change was requested: a diff does not show the
+   request. `dependency-audit` reviews the dependency changes themselves.
 5. Check tests: every functional change should have tests using Kotest assertions
    and stubs (not mocks).
 6. Check the version gate:

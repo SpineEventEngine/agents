@@ -2,10 +2,14 @@
 
 - ✅ All code must compile and pass static analysis.
 - ❌ Do not auto-update external dependencies without an explicit request.
+  A request is the user asking for the update, or invoking a skill whose
+  purpose is the update, such as `dependency-update`. A build fix, a
+  refactoring, or a question about stale versions is not a request.
 - ❌ Never use reflection or unsafe code without an explicit approval.
   Flag any usage of unsafe constructs (e.g., reflection, I/O on the main thread).
 - ❌ No analytics or telemetry code.
-- ❌ No blocking calls inside coroutines.
+- ❌ No blocking calls inside coroutines. Blocking work goes to
+  `withContext(Dispatchers.IO)`, as the `kotlin-engineer` skill describes.
 - ❌ Never commit secrets — see *Secrets and credentials* below.
 
 ## Secrets and credentials

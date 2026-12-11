@@ -24,7 +24,9 @@ Follow the `dependency-update` skill exactly:
   wrapper, and never adopt a release that requires a newer Kotlin than that.
   Report held-back versions under "Capped" and values already above the cap under
   "Above the cap".
-- Apply the edit. Do NOT commit; emit the report described in the skill.
+- Apply the edit, unless the skill's "Inputs" make this run a dry run
+  (`--dry-run`, or a question about what is stale). Do NOT commit; emit the
+  report described in the skill.
 - Flag `local/` (Spine SDK) updates separately so the user can decide whether to bump in lockstep.
 - After the run, suggest the user review the diff and run `./gradlew build`
   (or `./gradlew clean build` if proto files participate). For `local/`

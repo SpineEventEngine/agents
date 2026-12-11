@@ -38,7 +38,7 @@ max-line-length: 100
 - Type names in variable names (`userObject`, `itemList`)
 - String duplication (use constants in companion objects)
 - Mixing Groovy and Kotlin DSLs in build logic
-- Reflection unless specifically requested
+- Reflection without an explicit approval (see `safety-rules.md`)
 
 ## Text formatting
 - ✅ Replace double empty lines with a single empty line in the code.
