@@ -4,9 +4,10 @@ Kotlin code of the Spine SDK follows the standard
 [Kotlin coding conventions][kotlin-conventions] with the extensions and
 modifications described below.
 
-This page covers naming and formatting. General Kotlin idioms are listed in
-`.agents/guidelines/coding.md`; the implementation policy — null-safety,
-coroutines, API design — lives in `.agents/skills/kotlin-engineer/SKILL.md`.
+This page covers naming, file layout, and formatting. General Kotlin idioms
+are listed in `.agents/guidelines/coding.md`; the implementation policy —
+null-safety, coroutines, API design — lives in
+`.agents/skills/kotlin-engineer/SKILL.md`.
 The line-length limit is defined by `max-line-length` in the frontmatter of
 `.agents/guidelines/coding.md`.
 
@@ -15,6 +16,7 @@ The line-length limit is defined by `max-line-length` in the frontmatter of
 * [Property names for constants](#property-names-for-constants)
 * [Dependency objects](#dependency-objects)
 * [Extension functions and properties](#extension-functions-and-properties)
+* [Main declaration first](#main-declaration-first)
 * [Formatting `String` literals](#formatting-string-literals)
 
 ---
@@ -136,6 +138,40 @@ Here are the basic principles regarding extensions to follow in our code:
    For example, `FileTypesExts.kt`, `CharSequenceExts.kt`. The `Exts` stands
    for `Extensions`, but is shorter, easier to read and type, and almost
    equally well understood.
+
+## Main declaration first
+
+A source file starts with its main declaration: the public class, interface,
+enum, or object the file is named after. Supporting declarations follow it:
+`private` or `internal` top-level functions and properties, and helper types.
+
+A reader opens `Signal.kt` to see `Signal`. Helpers placed above it push the
+main type down the page and read as if they were the subject of the file.
+
+Kotlin initialization rules do not call for the opposite order. Top-level
+functions and properties compile to the file facade class (`SignalKt`, or
+the name given by `@file:JvmName`), which is separate from the class
+declared in the file.
+Their position in the source does not change when they are initialized, so
+enum entries may use `private` values and functions declared below the enum:
+
+```kotlin
+public enum class Signal(internal val types: List<String>) {
+    COMMAND(listOf("CommandMessage")),
+    EVENT(eventTypes),
+    NONE(none())
+}
+
+private val eventTypes = listOf("EventMessage", "RejectionMessage")
+
+private fun none(): List<String> = emptyList()
+```
+
+Order still matters among top-level properties themselves: they are
+initialized in source order within the facade class.
+
+A file with no main type, such as a [`<Type>Exts.kt`](#extension-functions-and-properties)
+file or another file of top-level functions, keeps the order that reads best.
 
 ## Formatting `String` literals
 

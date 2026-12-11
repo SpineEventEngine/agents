@@ -69,6 +69,11 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
   person, role, or instruction that sanctioned the change — no "as decided by the repository
   owner", "per the operator's instruction", or "approved by …". Who decided belongs in the ADR,
   issue, or PR description, not in the source.
+- **Main declaration first.** Put the public type a file is named after at the top; `private` /
+  `internal` top-level functions, properties, and helper types go below it. Top-level declarations
+  live in the file facade class (`XxxKt`), so their source position does not affect the class's
+  initialization — enum entries may use `private` values declared below the enum. See
+  `.agents/guidelines/kotlin-code-style.md` § "Main declaration first".
 - **KDoc states the contract of its own element.** When writing or editing KDoc, follow
   `.agents/guidelines/documentation.md`, including its "No coupling through doc comments" section.
 
