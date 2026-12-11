@@ -59,9 +59,11 @@ Each file declares a Kotlin `object` extending `Dependency` or `DependencyWithBo
    deprecation deltas are all visible in the unified diff. Only read a
    file when (a) it is newly added, or (b) a hunk references a
    `version`/`group` constant defined outside the hunk and you need
-   surrounding context. **Budget:** if more than 5 files changed, do not
-   read individual files — work from the diff and use targeted `rg`
-   for cross-cutting questions.
+   surrounding context. **Prefer the diff.** When many files changed, as
+   in a `dependency-update` run, reading each one costs far more than it
+   returns: work from the diff and use targeted `rg` for the rest. Read a
+   file when a check cannot be decided otherwise, such as a version
+   computed from a constant outside the hunk.
 
 3. **Batch independent work into one turn.** Issue the version-sanity (A),
    convention-drift (D), cross-cutting (E), and Kotlin-cap (F) tool calls

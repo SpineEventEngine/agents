@@ -21,7 +21,9 @@ the unit tests that close the gap. Work on one Gradle module or path at a time,
 always propose the test-case list and **wait for approval** before writing,
 and verify the gap is actually closed afterward.
 
-Copy this checklist into your reply and tick each item as you finish it:
+Work through these steps in order and keep track of which are done, in the
+runtime's task list when it has one. The list is for tracking only; do not
+copy it into the reply.
 
 ```text
 Coverage progress:

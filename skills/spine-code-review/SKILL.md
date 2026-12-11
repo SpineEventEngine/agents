@@ -40,9 +40,9 @@ This skill owns everything below.
 The standards live in `.agents/`:
 
 - `.agents/guidelines/coding.md` — repo-specific idioms and formatting.
-- `.agents/guidelines/safety-rules.md` and `.agents/guidelines/advanced-safety-rules.md` — hard
-  constraints (no reflection without approval, no analytics/telemetry, no
-  unsafe code, no auto-updating external dependencies).
+- `.agents/guidelines/safety-rules.md` — hard constraints (no reflection
+  without approval, no analytics/telemetry, no unsafe code, no auto-updating
+  external dependencies without a request).
 - `.agents/guidelines/testing.md` — Kotest assertions preferred, stubs not mocks.
 - `.agents/guidelines/project-structure-expectations.md` — module/source-set layout.
 - `.agents/guidelines/version-policy.md` — version bumps are required only when the

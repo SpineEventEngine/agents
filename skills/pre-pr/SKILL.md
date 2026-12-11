@@ -33,15 +33,17 @@ The authoritative standards live in `.agents/`:
 - `.agents/guidelines/version-policy.md` — applies only when the repository has a root
   `version.gradle.kts`.
 - `.agents/guidelines/running-builds.md` — which build/check command to run.
-- `.agents/guidelines/safety-rules.md` and `.agents/guidelines/advanced-safety-rules.md` — hard
-  constraints checked by the reviewers.
+- `.agents/guidelines/safety-rules.md` — hard constraints checked by the
+  reviewers.
 
 ## Procedure
 
 Run steps 1–4 fully before aggregating. Collect all findings; do not stop at
 the first failure.
 
-Copy this checklist into your reply and tick each item as you finish it:
+Work through these six steps in order and keep track of which are done, in
+the runtime's task list when it has one. The list is for tracking only: the
+reply follows "Output format" below and does not include it.
 
 ```text
 Pre-PR progress:

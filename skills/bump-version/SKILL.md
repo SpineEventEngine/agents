@@ -23,7 +23,9 @@ version is not strictly greater than the base branch's version, or when it alrea
 exists in the Maven repository — it compares version values, not commit subjects.
 The checks below are agent-side guardrails.
 
-Copy this checklist into your reply and tick each item as you finish it:
+Work through these steps in order and keep track of which are done, in the
+runtime's task list when it has one. The list is for tracking only; do not
+copy it into the reply.
 
 ```text
 Bump progress:
@@ -48,18 +50,30 @@ Note that the `Bump version ->` *subject* is not unique to bump commits: per
 the [policy][version-policy], every commit touching `version.gradle.kts` uses
 it, including syntax-only edits that leave the version value unchanged.
 
-This skill is authorized to run `git commit` **exactly once** per invocation,
-under these constraints:
+This skill is authorized to run `git commit` **at most twice** per invocation:
+once for the bump, and once for the dependency reports that the build
+regenerates. Each commit has its own constraints.
+
+The bump commit (step 4 of the Checklist):
 
 - Stage only `version.gradle.kts`. Any other modified files are out of scope
-  for this skill's commit and must remain unstaged.
+  for this commit and must remain unstaged.
 - Use the exact subject `` Bump version -> `<version>` `` (see step 4 of the
   Checklist) with the actual new version value substituted. Keep the
   backticks around the version literal (for example, ``... -> `2.0.0``` ) and
   do not escape them as ``\````.
-- No `git push`, `git tag`, `git rebase`, `git commit --amend`, or any other
-  history-writing operation. Those require a separate authorization
-  (`.agents/guidelines/safety-rules.md` → *Commits and history-writing*).
+
+The report commit (step 6 of the Checklist), made only when the build changed
+a report:
+
+- Stage only `docs/dependencies/pom.xml` and
+  `docs/dependencies/dependencies.md`.
+- Use the exact subject `Update dependency reports`.
+
+Nothing else is authorized: no `git push`, `git tag`, `git rebase`,
+`git commit --amend`, or any other history-writing operation. Those require a
+separate authorization (`.agents/guidelines/safety-rules.md` →
+*Commits and history-writing*).
 
 If the bump cannot be performed cleanly (no diff to commit, conflicting
 staged files, build failures preceding the commit), report and stop — do not

@@ -13,6 +13,29 @@ follow both.
 > `Repo Notes` / `Report` shape — so when authoring a *new* skill, treat this
 > document (not `author-skill`'s current form) as the source of truth.
 
+## Target agents
+
+Write shared assets for the agents the organisation actually uses:
+
+| Agent          | Role                                                                                                        | What it uses from this repository                                          |
+|----------------|-------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
+| Claude Code    | Programming in most repositories.                                                                           | Skills, guidelines, and the `claude/` wrappers.                            |
+| Codex          | Assisting human code review in most repositories. The development agent in `spine-ts`, the TypeScript port. | Skills, with `agents/openai.yaml` as their interface metadata; guidelines. |
+| GitHub Copilot | Reviewing pull requests on GitHub.                                                                          | Nothing: it does not run the skills.                                       |
+
+What follows from these roles:
+
+- A skill body must work in both Claude Code and Codex. Reviewing is the main
+  job of Codex, so the review skills matter most there. A skill that applies
+  to TypeScript sources must also work when Codex is the agent writing the
+  code.
+- Copilot is requested as a pull-request reviewer; the procedure is in
+  `.agents/guidelines/git-workflow.md` § "Requesting a Copilot review".
+- Junie is not a target. Keep an asset compatible with it when that costs
+  nothing, but do not add or keep anything for its sake. A consumer repository
+  may still own a `.junie/guidelines.md` file; see
+  `.agents/guidelines/project-owned-files.md`.
+
 ## Anatomy of a skill
 
     skills/<name>/
@@ -43,7 +66,7 @@ Frontmatter followed by the body:
 
     # <Title>
 
-    ## Workflow         # numbered, deterministic steps
+    ## Workflow         # the goal, then the steps: numbered where order matters
     ## Repo Notes       # repo-specific pointers, e.g. `.agents/guidelines/<file>.md`
     ## Report           # what the skill returns to the caller
 
@@ -52,13 +75,19 @@ Rules:
 - Write the `description:` as shown — a `>` folded scalar, even when the text
   would fit on one line — and wrap its lines near 80 columns (the hard limit
   is 100, per `.agents/guidelines/coding.md`).
+- Open the body with the goal and what "done" means. Number the steps only
+  where their order or completeness matters, such as a gate before an edit;
+  elsewhere state the rule and the reason for it, and leave the method to the
+  agent. A skill meant for the `haiku` tier keeps a tight procedure (see
+  "Claude wrappers and model tiers").
 - Keep `SKILL.md` under ~500 lines; move long material into `references/` and link
   to it.
 - Reference shared guidance with **repo-rooted** paths
   (`.agents/guidelines/<file>.md`). These resolve here (via the in-repo dogfood
   symlinks) and in every consumer repo.
-- Write **agent-neutral** instructions that work for Claude, Codex, and Junie —
-  don't hard-code a single runtime's slash-command syntax in the body.
+- Write **agent-neutral** instructions that work for Claude Code and Codex
+  (see "Target agents") — don't hard-code a single runtime's slash-command
+  syntax in the body.
 - **Never reference a task plan.** No part of a skill — `SKILL.md`, `references/`,
   `scripts/`, `assets/`, or `agents/openai.yaml` — may link to or cite a path
   under `.agents/tasks/` or `tasks/`. Task plans are volatile: they are deleted
@@ -83,8 +112,8 @@ commands) and `claude/agents/` (subagents). Model selection is a Claude-specific
 concern, so it lives **only** in wrapper frontmatter — never in `SKILL.md`,
 which other runtimes also parse.
 
-- Declare models by **alias** (`haiku`, `sonnet`, `opus`; agents may also
-  `inherit`) — never by dated model ID. Consumers float to `master`, so a
+- Declare models by **alias** (`haiku`, `sonnet`, `opus`, `fable`; agents may
+  also `inherit`) — never by dated model ID. Consumers float to `master`, so a
   dated ID pins every repository to an aging snapshot that eventually
   retires; an alias upgrades for free.
 - Pick the cheapest tier that runs the skill reliably:
@@ -100,6 +129,14 @@ which other runtimes also parse.
     - omit the field (commands) or `inherit` (agents) — deep-reasoning work
       where the user's session model should govern: code translation, test
       and prose authoring, and the `kotlin-engineer` review.
+- A wrapper may also set `effort` (`low`, `medium`, `high`, `xhigh`, `max`):
+  how hard the model works. No wrapper sets it yet. Without it, a subagent
+  pinned to a model other than the session's runs at that model's default
+  (`medium` on the models current in December 2026), and a subagent
+  declaring `inherit` runs at the session's level.
+- When a wrapper's output looks shallow, raise `effort` and compare results
+  before adding instructions to the skill. Set a value only after measuring
+  it; an unmeasured value is a guess that every repository inherits.
 - Leave `pre-pr` without a model: a command's model applies to the turn
   that runs it, and a subagent declaring `inherit` inherits from that turn —
   pinning the orchestrator would silently downgrade the reviewers it dispatches.

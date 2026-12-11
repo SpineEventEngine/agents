@@ -1,8 +1,9 @@
 # Safety rules
 
 - ✅ All code must compile and pass static analysis.
-- ✅ Do not auto-update external dependencies.
+- ❌ Do not auto-update external dependencies without an explicit request.
 - ❌ Never use reflection or unsafe code without an explicit approval.
+  In a review, flag any such use, and I/O on the main thread.
 - ❌ No analytics or telemetry code.
 - ❌ No blocking calls inside coroutines.
 - ❌ Never commit secrets — see *Secrets and credentials* below.

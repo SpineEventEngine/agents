@@ -24,6 +24,6 @@ Follow the `dependency-audit` skill exactly:
   the Gradle cache and makes plain GETs of `config`'s wrapper properties and
   of artifact POM and `.module` files. Do not run builds.
 - **Be fast.** Fetch the full unified diff once, work from it, and `Read`
-  individual files only when the skill's step 2 budget allows. Issue
+  individual files only when the skill's step 2 calls for it. Issue
   independent `Grep`/`Bash` calls in parallel within a single response;
   do not halt at the first failure — collect all findings and report once.

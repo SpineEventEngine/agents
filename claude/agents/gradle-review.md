@@ -5,9 +5,8 @@ description: >
   upstream Gradle best-practices guides ingested under the skill's
   `practices/`. Scope: `buildSrc/` in the `config` repository, Gradle build
   files in any project, and production code of Gradle plugins exposed by
-  Spine SDK tools. Use proactively after any non-trivial change to build
-  logic, before opening a PR, or when the user asks for a Gradle review.
-  Read-only; does not run builds.
+  Spine SDK tools. Use before opening a PR that changes build logic, or when
+  the user asks for a Gradle review. Read-only; does not run builds.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
