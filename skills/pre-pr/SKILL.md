@@ -10,11 +10,11 @@ description: >
   `build` for code edits, alone for KDoc/Javadoc-only edits) so unresolved
   KDoc/Javadoc links fail locally instead of in CI's Dokka run, and invokes
   the relevant reviewers (`kotlin-engineer`, `spine-code-review`,
-  `review-docs`, `dependency-audit`,
-  `check-links`) against the branch diff. On success, writes the `pre-pr.ok`
-  sentinel into the repository's git directory so the `gh pr create` hook can
-  verify the checklist ran for the current HEAD. Use before opening a PR, or
-  when CI rejected a branch and a fast local repro is wanted.
+  `gradle-review`, `review-docs`, `dependency-audit`, `check-links`) against
+  the branch diff. On success, writes the `pre-pr.ok` sentinel into the git
+  directory so the `gh pr create` hook can verify the checklist ran for the
+  current HEAD. Use before opening a PR, or when CI rejected a branch and a
+  fast local repro is wanted.
 ---
 
 # Pre-PR checklist (repo-specific)
@@ -99,6 +99,26 @@ Pre-PR progress:
     *not* count). If `lychee.toml` changes but no Hugo site exists, keep
     `site=false` and note that `check-links` is not applicable if the skipped
     reviewer needs explanation.
+  - **gradle** — Gradle build logic, which `gradle-review` covers. The class
+    overlaps **code**, **build**, and **deps**: it selects a reviewer in
+    step 4 and does not change the command in step 3. Any one of these
+    conditions sets it:
+    - a `*.gradle.kts` or Groovy `*.gradle` file changed, other than the root
+      `version.gradle.kts` (nearly every pull request bumps that file, and it
+      holds no build logic);
+    - in **`config` itself**, a file under `buildSrc/` changed outside
+      `buildSrc/src/main/kotlin/io/spine/dependency/` (`dependency-audit`
+      owns that directory);
+    - a changed `.kt` or `.java` file under a `src/main/` directory outside
+      `buildSrc/` imports the Gradle API, which marks production code of a
+      Gradle plugin. The command below lists such files; any output sets the
+      class:
+
+      ```bash
+      git diff <base>...HEAD --name-only --diff-filter=d -- '*.kt' '*.java' \
+        | grep -E '(^|/)src/main/' | grep -v '^buildSrc/' \
+        | xargs grep -lE '^import (static )?org\.gradle\.'
+      ```
 
 ### 2. Version-bump check
 
@@ -194,6 +214,12 @@ for this repo" rather than failing.
   (e.g. a `.gradle.kts` change plus `gradle.properties`), selecting
   `spine-code-review` from both bullets. Dispatch each reviewer **at most once**
   over the whole changed-file set — never run the same reviewer twice.
+- **gradle** changed → `gradle-review` (Spine task conventions and the Gradle
+  best practices). Dispatch it once, however many of the **gradle** conditions
+  matched. It runs alongside the reviewers the same files select from the
+  other bullets: `gradle-review` owns the Gradle build-logic findings,
+  Groovy/Kotlin DSL mixing included, and `spine-code-review` leaves those to
+  it, so the two do not report the same finding.
 - **Documentation review** → dispatch `review-docs` whenever a changed hunk
   touches doc-comment or prose lines, not only on a **docs**-classified diff:
   - any `*.md` change (**docs**);
@@ -228,9 +254,9 @@ missing version bump.
 
 **Auto-fix policy for reviewer findings:**
 
-- Findings from `kotlin-engineer`, `spine-code-review`, `review-docs`, or
-  `dependency-audit` → record as Must-fix or Should-fix; do **not** auto-apply.
-  Surface them and wait for user action.
+- Findings from `kotlin-engineer`, `spine-code-review`, `gradle-review`,
+  `review-docs`, or `dependency-audit` → record as Must-fix or Should-fix; do
+  **not** auto-apply. Surface them and wait for user action.
 - If a reviewer reports a missing version bump after Step 2 already ran, the
   auto-fix did not take — record a Must-fix and do not silently re-apply.
 - `dependency-audit` reports a **version rollback** → do **not** auto-fix.
@@ -282,6 +308,7 @@ Pre-PR: FAIL (<branch> vs <base>)
 Must fix:
 - [kotlin-engineer] <item>
 - [spine-code-review] <item>
+- [gradle-review] <item>
 - [review-docs] <item>
 
 Should fix:

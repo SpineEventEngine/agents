@@ -22,6 +22,11 @@ Follow the `spine-code-review` skill exactly:
   `kotlin-engineer` agent, which reviews Kotlin changes in parallel. If you
   spot such an issue while running standalone, note it briefly as a pointer to
   `kotlin-engineer` rather than re-deriving its rules.
+- Do NOT re-check Gradle build logic (task conventions, Gradle best
+  practices, Groovy/Kotlin DSL mixing) — it belongs to the `gradle-review`
+  agent, which the pre-PR check dispatches in parallel for Gradle changes. If
+  you spot such an issue while running standalone, note it briefly as a
+  pointer to `gradle-review`.
 - Stay in scope: code and build files (the skill covers Kotlin, Java, and
   build changes). If a documentation issue surfaces, note it briefly as a Nit
   pointing at the `review-docs` agent.

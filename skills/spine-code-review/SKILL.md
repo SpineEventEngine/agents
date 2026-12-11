@@ -4,9 +4,10 @@ description: >
   Reviews Kotlin, Java, and build changes in this repo against repo-specific Spine
   rules: the AGENTS.md code-review filter, safety rules, testing policy, and
   the version gate. Defers general Kotlin language, API, coroutine/Flow, and
-  null-safety standards to the `kotlin-engineer` skill. Use after any
-  non-trivial code edit, before opening a PR, or when asked for a code review.
-  Read-only; does not run builds.
+  null-safety standards to the `kotlin-engineer` skill, and Gradle build-logic
+  rules to the `gradle-review` skill. Use after any non-trivial code edit,
+  before opening a PR, or when asked for a code review. Read-only; does not
+  run builds.
 ---
 
 # Code review (repo-specific)
@@ -32,6 +33,14 @@ When a Kotlin change needs that lens, assume `kotlin-engineer` is reviewing it
 in parallel (the `pre-pr` skill dispatches both). If you run standalone and
 spot a clear `kotlin-engineer`-owned violation, note it briefly as a pointer to
 `kotlin-engineer` rather than re-deriving its rules.
+
+`gradle-review` is the authority for Gradle build logic: the Spine task
+conventions (`group`, `description`), the upstream Gradle best practices, and
+Groovy/Kotlin DSL mixing. **Do not duplicate its checks.** On a build file you
+still own the checks below: the safety rules, the version gate, line length,
+and whitespace. The `pre-pr` skill dispatches `gradle-review` in parallel for
+Gradle changes. If you run standalone and spot a clear `gradle-review`-owned
+violation, note it briefly as a pointer to `gradle-review`.
 
 This skill owns everything below.
 
@@ -73,7 +82,6 @@ The standards live in `.agents/`:
      `.agents/skills/kotlin-jvm-tester/SKILL.md`.
    - No type names in variable names.
    - No string duplication — use companion-object constants.
-   - No mixing Groovy/Kotlin DSL in build logic.
    - No double empty lines (collapse to a single empty line); no trailing whitespace.
    - Line length. Read the limit from `.agents/guidelines/coding.md`
      frontmatter (`max-line-length`) — the single source of truth, present
