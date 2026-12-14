@@ -65,6 +65,10 @@ a hint.
   path `buildSrc/build.gradle.kts` → restrict the scan to the build script's own
   dependencies.
 - `--dry-run` → discover and report, but do not edit.
+- A question about what is stale, with no request to update ("see what's
+  stale", "what could be updated?") → treat it as `--dry-run`: report, and
+  offer the update. A question is not the explicit request that
+  `.agents/guidelines/safety-rules.md` requires for a dependency update.
 
 ## Pre-flight
 

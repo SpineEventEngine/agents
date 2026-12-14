@@ -4,9 +4,9 @@ description: >
   Reviews documentation changes — doc comments inside sources (KDoc/Javadoc,
   Protobuf, TSDoc/JSDoc, Go) and Markdown docs (`README.md`, `docs/**`,
   `.agents/**`) — against Spine documentation conventions, including the
-  English grammar, punctuation, and spelling catalog. Use proactively when a
-  diff touches doc comments or Markdown, before opening a doc-affecting PR, or
-  when the user asks for a documentation review. Read-only; does not run builds.
+  English grammar, punctuation, and spelling catalog. Use before opening a
+  doc-affecting PR, or when the user asks for a documentation review.
+  Read-only; does not run builds.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

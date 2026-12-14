@@ -16,4 +16,5 @@ Follow the `bump-version` skill exactly:
   conflicts, rebuilding reports).
 - Increment requested by the user: $ARGUMENTS (treat as "snapshot" if empty).
 - Inspect `git status --short` before editing; preserve unrelated user changes.
-- Stop and ask the user before committing.
+- Commit as the skill's `## Commit authorization` section allows, and nothing
+  beyond it.

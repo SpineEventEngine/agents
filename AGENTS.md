@@ -37,8 +37,10 @@ request. See `.agents/guidelines/safety-rules.md`.
 
 ## Other safety rules
 
-- Keep skills **agent-neutral** (Claude, Codex, Junie) — no runtime-specific
-  slash-command syntax in skill bodies.
+- Keep skills **agent-neutral**: Claude Code and Codex both run them — no
+  runtime-specific slash-command syntax in skill bodies. The role of each
+  agent is in [`docs/authoring-skills.md`](docs/authoring-skills.md)
+  § "Target agents".
 - Reference shared guidance with repo-rooted paths: `.agents/guidelines/<file>.md`.
 - No analytics, telemetry, or tracking code.
 

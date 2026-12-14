@@ -19,6 +19,11 @@ Gradle build logic and plugin production code; you do **not** duplicate
 `dependency-audit` (artifact declarations under
 `buildSrc/src/main/kotlin/io/spine/dependency/`).
 
+You own the Gradle build-logic findings: the Spine task conventions, the
+upstream best practices, and Groovy/Kotlin DSL mixing. `spine-code-review`
+leaves these to you. The `pre-pr` skill runs both of you on the same build
+files, so a finding that each reported would reach the author twice.
+
 The authoritative standards live in two places:
 
 - **Spine-specific Gradle rules** —
@@ -60,6 +65,9 @@ This skill reviews three classes of files:
    - `**/*.gradle.kts` precompiled scripts outside `buildSrc/`
      (in `config`, precompiled scripts inside `buildSrc/` fall under
      scope 1 instead)
+   - `**/*.gradle` Groovy scripts, such as `build.gradle` or
+     `settings.gradle`. Spine build logic is Kotlin DSL only, so the
+     finding here is the script itself (see step 3 of the procedure).
 
 3. **Production code of Gradle plugins exposed by Spine SDK tools.**
    Files under `src/main/kotlin/` or `src/main/java/` that are part of a
@@ -106,6 +114,9 @@ If after filtering nothing in the diff falls in any scope, return
      `io.spine.tools.gradle.task` in plugin production code). A bare
      `"spine"` literal where the constant was reachable is a Nit whose
      recommended replacement is the constant.
+   - Build logic is Kotlin DSL only. A Groovy `*.gradle` script that
+     the diff adds or changes is a Must fix (see "Spine additions" in
+     [`practices/tasks.md`](practices/tasks.md)).
 
 4. **Check upstream Gradle best practices** (from `practices/`):
 

@@ -25,6 +25,14 @@ Follow the `pre-pr` skill exactly:
     rules). When `.kt|.kts` changed it runs alongside `kotlin-engineer`
     (disjoint concerns, no double-reporting); a Java-only or build-only diff
     dispatches `spine-code-review` alone (`kotlin-engineer` is Kotlin-only).
+  - `gradle-review` when the diff falls in the skill's **gradle** class: a
+    `*.gradle.kts` or Groovy `*.gradle` file other than the root
+    `version.gradle.kts`; in the `config` repository, a file under
+    `buildSrc/` outside `io/spine/dependency/`; or a `.kt`/`.java` file under
+    `src/main/` that is Gradle plugin production code: it refers to
+    `org.gradle.*`, or its module declares `gradlePlugin` or ships a plugin
+    descriptor (the skill gives the command).
+    It runs alongside the other reviewers the same files select.
   - `review-docs` whenever a changed hunk touches doc-comment or prose lines:
     any `.md` or `.proto` change (a proto edit dispatches it in addition to
     the build), or a `.kt`/`.kts`/`.java` diff that also touches comment

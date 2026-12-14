@@ -11,11 +11,12 @@ Follow the `raise-coverage` skill exactly:
 - Skill: `.agents/skills/raise-coverage/SKILL.md`
 - Target: $ARGUMENTS — a Gradle module (e.g. `:base`), a source path, or
   `--triage` to only produce the ranked Kover gap report without generating tests.
-- First-time setup: the skill enforces Kover. If vanilla JaCoCo is found
-  anywhere, the skill proposes a repo-wide migration and **waits for your
-  approval**. See `.agents/skills/raise-coverage/references/migrate-to-kover.md`.
+- First-time setup: the skill ensures the repo is on Kover. It migrates from
+  vanilla JaCoCo, or installs Kover, without asking for the routine edits,
+  and flags the manual-review surfaces for your decision. See
+  `.agents/skills/raise-coverage/references/migrate-to-kover.md`.
 - Order: localize gaps from Kover's JaCoCo-format XML → propose concrete test
-  cases and **wait for confirmation** → generate → re-run
+  cases and **wait for confirmation** (unless `--yes`) → generate → re-run
   `:<module>:koverXmlReport` to verify the gap closed.
 - Honor `.agents/guidelines/testing.md` and `.agents/guidelines/coding.md`. New tests are
   always written in **Kotlin** (JUnit Jupiter structure + Kotest assertions),
