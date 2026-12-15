@@ -15,3 +15,11 @@ permission. See [`safety-rules.md`](safety-rules.md) → *Secrets and credential
 
 At session start, read `max-line-length` from `coding.md` frontmatter and
 wrap new lines under it. See `coding.md § Line length`.
+
+🔎 **Search files with `rg`, and always pass a path**: `rg pattern .`.
+Without a path, `rg` may search stdin, and hang or find nothing. Add
+`--hidden` to include `.agents`, `.github`, and `.claude`. Use `git grep`
+only for a revision that is not checked out, such as `origin/master` of a
+sibling repo. For word boundaries there, use `-P` or `-w`, not `-E`: on
+macOS, `git grep -E` silently matches nothing for `\b`. Before trusting an
+empty result, run the pattern on something known to match.
