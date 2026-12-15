@@ -73,14 +73,14 @@ Each file declares a Kotlin `object` extending `Dependency` or `DependencyWithBo
 4. **Batch greps.** For deprecation/caller checks (C) and snapshot-pin
    checks (A), build one ripgrep over the union of symbols instead of one
    command per symbol. Examples:
-   - `rg -n '\b(name1|name2|name3)\b' --type kt` to find callers of any
+   - `rg -n '\b(name1|name2|name3)\b' --type kotlin .` to find callers of any
      removed `const val`.
    - `rg --files-without-match "Copyright \(c\) $(date +%Y)" <changed-files>`
      to flag every stale header in one call (the current year is resolved at
      run time, so the recipe does not rot).
    - `rg --files-without-match '@Suppress\("unused", "ConstPropertyName"\)' <changed-files>`
      to flag missing object-level suppression in one call.
-   - `rg -n '(lib1:oldv1|lib2:oldv2)' --type kt --type gradle` — one
+   - `rg -n '(lib1:oldv1|lib2:oldv2)' --type kotlin --type gradle .` — one
      alternation across libraries, not one command per library.
 
 5. **Fast path for pure version bumps.** If every hunk only modifies an
