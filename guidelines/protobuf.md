@@ -37,15 +37,15 @@ import "spine/options.proto";
 
 ```
 
-New files do not need the `(type_url_prefix)` option, which you may see in existing files:
-it is deprecated and has been ignored since `base` `2.0.0-SNAPSHOT.475`.
+New files do not need the deprecated `(type_url_prefix)` option, which you may see in existing
+files: `base` has ignored it since version `2.0.0-SNAPSHOT.475`.
 
 Imports of Google Protobuf types should be grouped together after the section with options.
 Allow one empty line before this group.
 
 Spine-related imports should follow after an empty line break.
-Import `spine/options.proto` only if the file uses an option or a type declared there.
-Otherwise, `protoc` warns about an unused import.
+Import `spine/options.proto`, shown in the sample, only if the file uses an option or a type
+declared there. Otherwise, `protoc` warns about an unused import.
 
 ## API documentation
 
