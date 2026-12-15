@@ -75,10 +75,10 @@ Each file declares a Kotlin `object` extending `Dependency` or `DependencyWithBo
    command per symbol. Examples:
    - `rg -n '\b(name1|name2|name3)\b' --type kt` to find callers of any
      removed `const val`.
-   - `rg -L "Copyright \(c\) $(date +%Y)" <changed-files>` to flag every
-     stale header in one call (the current year is resolved at run time, so
-     the recipe does not rot).
-   - `rg -L '@Suppress\("unused", "ConstPropertyName"\)' <changed-files>`
+   - `rg --files-without-match "Copyright \(c\) $(date +%Y)" <changed-files>`
+     to flag every stale header in one call (the current year is resolved at
+     run time, so the recipe does not rot).
+   - `rg --files-without-match '@Suppress\("unused", "ConstPropertyName"\)' <changed-files>`
      to flag missing object-level suppression in one call.
    - `rg -n '(lib1:oldv1|lib2:oldv2)' --type kt --type gradle` — one
      alternation across libraries, not one command per library.
