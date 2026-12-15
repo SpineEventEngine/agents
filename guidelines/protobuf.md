@@ -27,7 +27,6 @@ A proto file header should follow the layout below:
 //
 syntax = "proto3";
 
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.[package]";
 option java_outer_classname = "[Outer Class Name]";
 option java_multiple_files = true;
@@ -38,12 +37,15 @@ import "spine/options.proto";
 
 ```
 
-Note that the `type_url_prefix` option goes immediately before the `java_package`.
+New files do not need the `(type_url_prefix)` option, which you may see in existing files:
+it is deprecated and has been ignored since `base` `2.0.0-SNAPSHOT.475`.
 
 Imports of Google Protobuf types should be grouped together after the section with options.
 Allow one empty line before this group.
 
 Spine-related imports should follow after an empty line break.
+Import `spine/options.proto` only if the file uses an option or a type declared there.
+Otherwise, `protoc` warns about an unused import.
 
 ## API documentation
 
