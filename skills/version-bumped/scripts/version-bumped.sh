@@ -318,9 +318,27 @@ if [ -z "$base_version" ]; then
   exit 2
 fi
 
+# --- Leaving the snapshot line -------------------------------------------
+# A milestone or a release candidate of the release a snapshot line leads to
+# follows every snapshot of that line: `2.0.0-SNAPSHOT.478` -> `2.0.0-M1` is
+# an increment, though `sort -V` ranks `M` and `RC` below `SNAPSHOT`.
+# Mirrors `IncrementGuard.leavesSnapshotLine` in the shared build
+# configuration, which the `Version Guard` CI check applies.
+leaves_snapshot_line() { # <base> <head>
+  local release="${1%%-*}"
+  case "$1" in "$release-SNAPSHOT."*) ;; *) return 1 ;; esac
+  printf '%s\n' "$2" | grep -qE "^${release//./\\.}-(M|RC)[0-9]+\$"
+}
+
 # --- Strict-greater comparison via `sort -V` -----------------------------
+# `sort -V` compares every number as a number (`SNAPSHOT.1000` > `SNAPSHOT.999`,
+# `M10` > `M9`). It also ranks `RC` above `M`, by the alphabet: the release
+# candidate is closer to the release. The `VersionComparator` of the shared
+# build configuration (`config`'s `buildSrc`) ranks them the same way.
 if [ "$head_version" = "$base_version" ]; then
   cmp="equal"
+elif leaves_snapshot_line "$base_version" "$head_version"; then
+  cmp="greater"
 elif [ "$(printf '%s\n%s\n' "$base_version" "$head_version" | sort -V | tail -n1)" = "$head_version" ]; then
   cmp="greater"
 else

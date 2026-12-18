@@ -60,7 +60,10 @@ the version must advance.
 
    - **0** — Done. Either the repository has no root `version.gradle.kts`
      (the version check is `N/A`), the branch has no diff vs base, or the
-     version is already strictly greater. Report a one-line confirmation
+     version is already strictly greater. A milestone or a release
+     candidate of the release a snapshot line leads to counts as greater
+     (`2.0.0-SNAPSHOT.478` -> `2.0.0-M1`; see
+     `.agents/guidelines/version-policy.md`). Report a one-line confirmation
      and stop.
    - **1** — Block. The script's stderr explains which check failed.
      Proceed to step 3.

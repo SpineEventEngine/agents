@@ -1170,6 +1170,71 @@ class DefaultBaseTest(HookTest):
         self.assertIn("differs from origin/master", result.stderr)
 
 
+class SnapshotLineTest(unittest.TestCase):
+    """How `version-bumped.sh` orders a milestone or a release candidate
+    against the snapshot line that leads to its release.
+
+    `sort -V` ranks `M` and `RC` below `SNAPSHOT`, yet `2.0.0-M1` follows every
+    `2.0.0-SNAPSHOT.N`: a coordinated milestone moves every repository off the
+    snapshot line at once."""
+
+    def bump(self, base: str, head: str) -> subprocess.CompletedProcess[str]:
+        """Runs the script on a branch that moves the version from `base` to
+        `head`."""
+        repo = FX.new_repo(FX.base / "snapshot-line" / self._testMethodName)
+        write_file(repo / "build.gradle.kts", 'version = extra["versionToPublish"]!!\n')
+        write_file(repo / "version.gradle.kts", version_line(base))
+        FX.commit_all(repo, base)
+        FX.git(repo, "switch", "-q", "-c", "feature")
+        write_file(repo / "version.gradle.kts", version_line(head))
+        FX.commit_all(repo, head)
+        return subprocess.run([str(VERSION_BUMPED)], cwd=repo, env=FX.env,
+                              capture_output=True, text=True, check=False)
+
+    def assertIncrement(self, base: str, head: str) -> None:
+        result = self.bump(base, head)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"{base} on master -> {head}", result.stdout)
+
+    def assertNoIncrement(self, base: str, head: str) -> None:
+        result = self.bump(base, head)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"lesser ({base} vs {head})", result.stderr)
+
+    def test_a_milestone_follows_the_snapshot_line_of_its_release(self) -> None:
+        self.assertIncrement("2.0.0-SNAPSHOT.478", "2.0.0-M1")
+
+    def test_a_release_candidate_follows_the_snapshot_line_of_its_release(self) -> None:
+        self.assertIncrement("2.0.0-SNAPSHOT.478", "2.0.0-RC2")
+
+    def test_a_snapshot_after_a_milestone_is_an_increment(self) -> None:
+        self.assertIncrement("2.0.0-M1", "2.0.0-SNAPSHOT.479")
+
+    def test_a_milestone_of_an_earlier_release_does_not_follow(self) -> None:
+        self.assertNoIncrement("2.0.0-SNAPSHOT.478", "1.9.0-M1")
+
+    def test_an_unknown_qualifier_keeps_the_plain_ordering(self) -> None:
+        self.assertNoIncrement("2.0.0-SNAPSHOT.478", "2.0.0-Milestone")
+
+    def test_a_snapshot_number_past_999_compares_as_a_number(self) -> None:
+        """Snapshot numbers grow past `.999` (e.g. `core-jvm`): as text, `.1000`
+        would rank below `.999`."""
+        self.assertIncrement("2.0.0-SNAPSHOT.999", "2.0.0-SNAPSHOT.1000")
+
+    def test_a_lower_snapshot_number_past_999_is_not_an_increment(self) -> None:
+        self.assertNoIncrement("2.0.0-SNAPSHOT.1081", "2.0.0-SNAPSHOT.999")
+
+    def test_a_milestone_number_compares_as_a_number(self) -> None:
+        self.assertIncrement("2.0.0-M9", "2.0.0-M10")
+
+    def test_a_release_candidate_follows_every_milestone(self) -> None:
+        """A release candidate is closer to the release than a milestone."""
+        self.assertIncrement("2.0.0-M10", "2.0.0-RC1")
+
+    def test_a_milestone_does_not_follow_a_release_candidate(self) -> None:
+        self.assertNoIncrement("2.0.0-RC1", "2.0.0-M2")
+
+
 class StalePinTest(HookTest):
     """A worktree's `.agents/shared` at the branch's old pin, as
     `init-submodules` leaves it, while the main checkout floats to the tip:
