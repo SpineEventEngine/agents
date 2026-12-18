@@ -1217,10 +1217,11 @@ class SnapshotLineTest(unittest.TestCase):
         self.assertNoIncrement("2.0.0-SNAPSHOT.478", "2.0.0-Milestone")
 
     def test_a_snapshot_number_past_999_compares_as_a_number(self) -> None:
-        """`core-jvm` went past `.999`: as text, `.1000` would sort first."""
+        """Snapshot numbers grow past `.999` (e.g. `core-jvm`): as text, `.1000`
+        would rank below `.999`."""
         self.assertIncrement("2.0.0-SNAPSHOT.999", "2.0.0-SNAPSHOT.1000")
 
-    def test_a_shorter_snapshot_number_does_not_follow_a_longer_one(self) -> None:
+    def test_a_lower_snapshot_number_past_999_is_not_an_increment(self) -> None:
         self.assertNoIncrement("2.0.0-SNAPSHOT.1081", "2.0.0-SNAPSHOT.999")
 
     def test_a_milestone_number_compares_as_a_number(self) -> None:
