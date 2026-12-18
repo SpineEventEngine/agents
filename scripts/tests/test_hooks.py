@@ -1207,7 +1207,7 @@ class SnapshotLineTest(unittest.TestCase):
     def test_a_release_candidate_follows_the_snapshot_line_of_its_release(self) -> None:
         self.assertIncrement("2.0.0-SNAPSHOT.478", "2.0.0-RC2")
 
-    def test_the_snapshot_line_reopened_after_a_milestone_follows_it(self) -> None:
+    def test_a_snapshot_after_a_milestone_is_an_increment(self) -> None:
         self.assertIncrement("2.0.0-M1", "2.0.0-SNAPSHOT.479")
 
     def test_a_milestone_of_an_earlier_release_does_not_follow(self) -> None:

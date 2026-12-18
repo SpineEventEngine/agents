@@ -60,7 +60,7 @@ development activities.
 A milestone (`2.0.0-M1`) or a release candidate (`2.0.0-RC1`) leaves the
 snapshot line of its release, usually in every repository at once. Such a
 version counts as greater than every `SNAPSHOT.NUMBER` of the same release,
-although a plain text comparison ranks `M` and `RC` below `SNAPSHOT`. Both
+although a plain-text comparison ranks `M` and `RC` below `SNAPSHOT`. Both
 version-increment checks recognize the move: `checkVersionIncrement` in CI,
 and the [`version-bumped`](../skills/version-bumped/SKILL.md) skill locally.
 The qualifier must read exactly `M<number>` or `RC<number>`.
