@@ -65,6 +65,10 @@ version-increment checks recognize the move: `checkVersionIncrement` in CI,
 and the [`version-bumped`](../skills/version-bumped/SKILL.md) skill locally.
 The qualifier must read exactly `M<number>` or `RC<number>`.
 
+A release candidate ranks above every milestone of its release, as it is
+closer to the release: `2.0.0-M10` → `2.0.0-RC1` is an increment. The number
+after `M` or `RC` compares as a number: `2.0.0-M10` follows `2.0.0-M9`.
+
 Returning to the snapshot line after a milestone needs no special rule:
 `2.0.0-SNAPSHOT.479` already ranks above `2.0.0-M1`.
 

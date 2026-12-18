@@ -331,6 +331,9 @@ leaves_snapshot_line() { # <base> <head>
 }
 
 # --- Strict-greater comparison via `sort -V` -----------------------------
+# `sort -V` compares every number as a number (`SNAPSHOT.1000` > `SNAPSHOT.999`,
+# `M10` > `M9`) and ranks `RC` above `M` by the alphabet, as the release
+# candidate is closer to the release. `VersionComparator` ranks them the same.
 if [ "$head_version" = "$base_version" ]; then
   cmp="equal"
 elif leaves_snapshot_line "$base_version" "$head_version"; then

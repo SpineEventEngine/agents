@@ -1216,6 +1216,23 @@ class SnapshotLineTest(unittest.TestCase):
     def test_an_unknown_qualifier_keeps_the_plain_ordering(self) -> None:
         self.assertNoIncrement("2.0.0-SNAPSHOT.478", "2.0.0-Milestone")
 
+    def test_a_snapshot_number_past_999_compares_as_a_number(self) -> None:
+        """`core-jvm` went past `.999`: as text, `.1000` would sort first."""
+        self.assertIncrement("2.0.0-SNAPSHOT.999", "2.0.0-SNAPSHOT.1000")
+
+    def test_a_shorter_snapshot_number_does_not_follow_a_longer_one(self) -> None:
+        self.assertNoIncrement("2.0.0-SNAPSHOT.1081", "2.0.0-SNAPSHOT.999")
+
+    def test_a_milestone_number_compares_as_a_number(self) -> None:
+        self.assertIncrement("2.0.0-M9", "2.0.0-M10")
+
+    def test_a_release_candidate_follows_every_milestone(self) -> None:
+        """A release candidate is closer to the release than a milestone."""
+        self.assertIncrement("2.0.0-M10", "2.0.0-RC1")
+
+    def test_a_milestone_does_not_follow_a_release_candidate(self) -> None:
+        self.assertNoIncrement("2.0.0-RC1", "2.0.0-M2")
+
 
 class StalePinTest(HookTest):
     """A worktree's `.agents/shared` at the branch's old pin, as
