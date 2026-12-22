@@ -243,6 +243,17 @@ then exits `1` and sends you to the Checklist (see "Conflict Rule").
    one: `2.0.0-SNAPSHOT.182` -> `2.0.0-SNAPSHOT.183`. Preserve existing
    zero-padding: `2.0.0-SNAPSHOT.009` -> `2.0.0-SNAPSHOT.010`.
 
+   Snapshots of a milestone or a release candidate
+   (`MAJOR.MINOR.PATCH-M<N>-SNAPSHOT.NUMBER`, likewise `RC<N>`) are bumped the
+   same way, by the trailing number: `2.0.0-M2-SNAPSHOT.001` ->
+   `2.0.0-M2-SNAPSHOT.002`. Keep the dot before the number. Leave `M<N>` or
+   `RC<N>` as is: moving to the milestone itself (`2.0.0-M2`) is a release
+   decision, so do it only when asked.
+
+   When the base version is itself a milestone or a release candidate, its own
+   snapshots rank below it. Unless told which version comes next, start the
+   snapshots of the next one: `2.0.0-M2` -> `2.0.0-M3-SNAPSHOT.001`.
+
    For a breaking snapshot-line PR, advance to the next multiple of 10 that is
    strictly greater than the current value: `.187` -> `.190`, and `.180` ->
    `.190`.

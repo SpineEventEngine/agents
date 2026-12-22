@@ -63,7 +63,8 @@ version counts as greater than every `SNAPSHOT.NUMBER` of the same release,
 although a plain-text comparison ranks `M` and `RC` below `SNAPSHOT`. Both
 version-increment checks recognize the move: `checkVersionIncrement` in CI,
 and the [`version-bumped`](../skills/version-bumped/SKILL.md) skill locally.
-The qualifier must read exactly `M<number>` or `RC<number>`.
+The qualifier must read exactly `M<number>` or `RC<number>`, or be a snapshot of
+such a version, as described below.
 
 A release candidate ranks above every milestone of its release, as it is
 closer to the release: `2.0.0-M10` → `2.0.0-RC1` is an increment. The number
@@ -72,6 +73,33 @@ as `2.0.0-SNAPSHOT.1000` follows `2.0.0-SNAPSHOT.999`.
 
 Returning to the snapshot line after a milestone needs no special rule:
 `2.0.0-SNAPSHOT.479` already ranks above `2.0.0-M1`.
+
+### Snapshots of a milestone or a release candidate
+
+The development between milestones may use the snapshots of the next one:
+
+```
+MAJOR.MINOR.PATCH-M<N>-SNAPSHOT.NUMBER
+MAJOR.MINOR.PATCH-RC<N>-SNAPSHOT.NUMBER
+```
+
+Such snapshots lead to the milestone or the release candidate they name, and
+follow the previous one. So, each step of this sequence is an increment:
+
+```
+2.0.0-SNAPSHOT.478 → 2.0.0-M1-SNAPSHOT.001 → 2.0.0-M1
+                   → 2.0.0-M2-SNAPSHOT.001 → 2.0.0-M2-SNAPSHOT.002 → 2.0.0-M2
+                   → 2.0.0-RC1-SNAPSHOT.001 → 2.0.0-RC1 → 2.0.0
+```
+
+Once a milestone is out, its snapshots are over: `2.0.0-M2` →
+`2.0.0-M2-SNAPSHOT.003` is not an increment. Continue with
+`2.0.0-M3-SNAPSHOT.001`.
+
+`NUMBER` is incremented in each pull request, as described in
+["`SNAPSHOT` versions"](#snapshot-versions). Put a dot before it, not a dash.
+The checks treat `M2-SNAPSHOT.001` and `M2-SNAPSHOT-001` as the same version,
+but Maven does not, and may order a mix of the two incorrectly.
 
 ## Patch versions
 
