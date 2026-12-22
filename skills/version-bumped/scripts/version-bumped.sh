@@ -318,31 +318,63 @@ if [ -z "$base_version" ]; then
   exit 2
 fi
 
-# --- Leaving the snapshot line -------------------------------------------
-# A milestone or a release candidate of the release a snapshot line leads to
-# follows every snapshot of that line: `2.0.0-SNAPSHOT.478` -> `2.0.0-M1` is
-# an increment, though `sort -V` ranks `M` and `RC` below `SNAPSHOT`.
-# Mirrors `IncrementGuard.leavesSnapshotLine` in the shared build
-# configuration, which the `Version Guard` CI check applies.
-leaves_snapshot_line() { # <base> <head>
-  local release="${1%%-*}"
-  case "$1" in "$release-SNAPSHOT."*) ;; *) return 1 ;; esac
-  printf '%s\n' "$2" | grep -qE "^${release//./\\.}-(M|RC)[0-9]+\$"
+# --- Version ordering ----------------------------------------------------
+# Orders versions as `VersionComparator` and `IncrementGuard` of the shared build
+# configuration (`config`'s `buildSrc`) do for the `Version Guard` CI check:
+#   2.0.0-M1 < 2.0.0-M2-SNAPSHOT.001 < 2.0.0-M2 < 2.0.0-RC1 < 2.0.0
+# `scripts/revalidate-versions.sh` in `config` has a counterpart of these functions.
+
+# Rewrites a version so that `sort -V` orders it as `VersionComparator` does:
+#   * lower-cases it, as qualifiers compare case-insensitively;
+#   * drops a `.` or `-` between a letter and a digit: `M.9` is `M9`;
+#   * joins `snapshot` to a preceding qualifier with `~`, which `sort -V` puts
+#     before anything else, even the end of a line: `M2-SNAPSHOT.1` < `M2`.
+#     The separator may be absent after a digit: `M2SNAPSHOT.1`;
+#   * drops leading zeros, so that equal versions become equal strings: GNU and
+#     BSD `sort` break a tie such as `M09` and `M9` differently, even with `-s`.
+normalize_version() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]' \
+    | sed -E -e 's/([a-z])[.-]([0-9])/\1\2/g' \
+             -e 's/(-.*[0-9])snapshot([^a-z]|$)/\1-snapshot\2/' \
+             -e 's/(-.*)[.-]snapshot([^a-z]|$)/\1~snapshot\2/' \
+             -e 's/(^|[^0-9])0+([0-9])/\1\2/g'
 }
 
-# --- Strict-greater comparison via `sort -V` -----------------------------
-# `sort -V` compares every number as a number (`SNAPSHOT.1000` > `SNAPSHOT.999`,
-# `M10` > `M9`). It also ranks `RC` above `M`, by the alphabet: the release
-# candidate is closer to the release. The `VersionComparator` of the shared
-# build configuration (`config`'s `buildSrc`) ranks them the same way.
-if [ "$head_version" = "$base_version" ]; then
-  cmp="equal"
-elif leaves_snapshot_line "$base_version" "$head_version"; then
+# Is $1 strictly greater than $2? `sort -V` compares every number as a number
+# (`SNAPSHOT.1000` > `SNAPSHOT.999`, `M10` > `M9`), and ranks `RC` above `M` by
+# the alphabet. It ranks a release below its own pre-releases, though, so that
+# case is handled apart.
+version_gt() {
+  local a b
+  a=$(normalize_version "$1")
+  b=$(normalize_version "$2")
+  [ "$a" = "$b" ] && return 1
+  local a_rel="${a%%-*}" b_rel="${b%%-*}"
+  if [ "$a_rel" = "$b_rel" ]; then
+    [ "$a" = "$a_rel" ] && return 0
+    [ "$b" = "$b_rel" ] && return 1
+  fi
+  [ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | tail -n1)" = "$a" ]
+}
+
+# Is $1 a milestone or a release candidate of the release whose snapshot line $2
+# belongs to (`2.0.0-M1` over `2.0.0-SNAPSHOT.478`), or a snapshot of such
+# a pre-release (`2.0.0-M1-SNAPSHOT.001`)? It follows every snapshot of that line,
+# though `sort -V` ranks `M` and `RC` below `SNAPSHOT`.
+# Mirrors `IncrementGuard.leavesSnapshotLine`.
+leaves_snapshot_line() {
+  local release="${2%%-*}"
+  case "$2" in "$release-SNAPSHOT."*) ;; *) return 1 ;; esac
+  printf '%s\n' "$1" | grep -qE "^${release//./\\.}-(M|RC)[0-9]+(-SNAPSHOT[.-][0-9]+)?\$"
+}
+
+if leaves_snapshot_line "$head_version" "$base_version" \
+    || version_gt "$head_version" "$base_version"; then
   cmp="greater"
-elif [ "$(printf '%s\n%s\n' "$base_version" "$head_version" | sort -V | tail -n1)" = "$head_version" ]; then
-  cmp="greater"
-else
+elif version_gt "$base_version" "$head_version"; then
   cmp="lesser"
+else
+  cmp="equal"
 fi
 
 if [ "$cmp" = "greater" ]; then

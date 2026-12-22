@@ -243,6 +243,18 @@ then exits `1` and sends you to the Checklist (see "Conflict Rule").
    one: `2.0.0-SNAPSHOT.182` -> `2.0.0-SNAPSHOT.183`. Preserve existing
    zero-padding: `2.0.0-SNAPSHOT.009` -> `2.0.0-SNAPSHOT.010`.
 
+   Snapshots of a milestone or a release candidate
+   (`MAJOR.MINOR.PATCH-M<N>-SNAPSHOT.NUMBER`, likewise `RC<N>`) are bumped the
+   same way, by the trailing number: `2.0.0-M2-SNAPSHOT.001` ->
+   `2.0.0-M2-SNAPSHOT.002`. Keep the dot before the number. Leave `M<N>` or
+   `RC<N>` as is: moving to the milestone itself (`2.0.0-M2`) is a release
+   decision, so do it only when asked.
+
+   When the base version is itself a milestone or a release candidate, its own
+   snapshots rank below it. Unless told which version comes next (such as
+   a return to `2.0.0-SNAPSHOT.NUMBER`), start the snapshots of the next one:
+   `2.0.0-M2` -> `2.0.0-M3-SNAPSHOT.001`.
+
    For a breaking snapshot-line PR, advance to the next multiple of 10 that is
    strictly greater than the current value: `.187` -> `.190`, and `.180` ->
    `.190`.
@@ -391,8 +403,8 @@ When merging a base branch into a feature branch:
 
 - If the base branch version is lower, keep the feature branch version.
 - If the base branch version is greater than or equal to the feature branch
-  version, set the feature branch version to `base + 1`, or apply the breaking
-  change rounding rule.
+  version, advance from the base branch version as step 3 of the Checklist
+  describes: `base + 1` for a snapshot, or the breaking change rounding rule.
 
 Do not require a completely clean worktree if unrelated user changes are
 present. Instead, make sure no uncommitted changes were created by the version
