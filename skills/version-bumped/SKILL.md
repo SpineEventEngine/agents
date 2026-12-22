@@ -62,9 +62,9 @@ the version must advance.
      (the version check is `N/A`), the branch has no diff vs base, or the
      version is already strictly greater. A milestone or a release
      candidate of the release a snapshot line leads to counts as greater
-     (`2.0.0-SNAPSHOT.478` -> `2.0.0-M1`; see
-     `.agents/guidelines/version-policy.md`). Report a one-line confirmation
-     and stop.
+     (`2.0.0-SNAPSHOT.478` -> `2.0.0-M1`), and so does a snapshot of either
+     (`2.0.0-M1-SNAPSHOT.001`); see `.agents/guidelines/version-policy.md`.
+     Report a one-line confirmation and stop.
    - **1** — Block. The script's stderr explains which check failed.
      Proceed to step 3.
    - **2** — Configuration error (no merge-base, parse failure on

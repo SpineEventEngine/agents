@@ -1171,24 +1171,47 @@ class DefaultBaseTest(HookTest):
 
 
 class SnapshotLineTest(unittest.TestCase):
-    """How `version-bumped.sh` orders a milestone or a release candidate
-    against the snapshot line that leads to its release.
+    """How `version-bumped.sh` orders the snapshots, the milestones, and the
+    release candidates that lead to a release. The cases match those of
+    `scripts/test-revalidate-versions.sh` in `config`.
 
     `sort -V` ranks `M` and `RC` below `SNAPSHOT`, yet `2.0.0-M1` follows every
     `2.0.0-SNAPSHOT.N`: a coordinated milestone moves every repository off the
     snapshot line at once."""
 
+    # Every version is greater than all those before it.
+    ASCENDING = [
+        "2.0.0-M1",
+        "2.0.0-M2-SNAPSHOT.001",
+        "2.0.0-M2-SNAPSHOT.002",
+        "2.0.0-M2-SNAPSHOT-010",
+        "2.0.0-M2",
+        "2.0.0-M2-alpha",
+        "2.0.0-M10-SNAPSHOT.001",
+        "2.0.0-M10",
+        "2.0.0-RC1-SNAPSHOT.001",
+        "2.0.0-RC1",
+        "2.0.0-SNAPSHOT.99",
+        "2.0.0-SNAPSHOT.100",
+        "2.0.0",
+        "2.0.1-SNAPSHOT.1",
+    ]
+
+    def env(self) -> dict[str, str]:
+        """The environment to run the script in."""
+        return FX.env
+
     def bump(self, base: str, head: str) -> subprocess.CompletedProcess[str]:
         """Runs the script on a branch that moves the version from `base` to
         `head`."""
-        repo = FX.new_repo(FX.base / "snapshot-line" / self._testMethodName)
+        repo = FX.new_repo(FX.base / type(self).__name__ / self._testMethodName)
         write_file(repo / "build.gradle.kts", 'version = extra["versionToPublish"]!!\n')
         write_file(repo / "version.gradle.kts", version_line(base))
         FX.commit_all(repo, base)
         FX.git(repo, "switch", "-q", "-c", "feature")
         write_file(repo / "version.gradle.kts", version_line(head))
         FX.commit_all(repo, head)
-        return subprocess.run([str(VERSION_BUMPED)], cwd=repo, env=FX.env,
+        return subprocess.run([str(VERSION_BUMPED)], cwd=repo, env=self.env(),
                               capture_output=True, text=True, check=False)
 
     def assertIncrement(self, base: str, head: str) -> None:
@@ -1200,6 +1223,11 @@ class SnapshotLineTest(unittest.TestCase):
         result = self.bump(base, head)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(f"lesser ({base} vs {head})", result.stderr)
+
+    def assertEqualVersions(self, base: str, head: str) -> None:
+        result = self.bump(base, head)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"equal ({base} vs {head})", result.stderr)
 
     def test_a_milestone_follows_the_snapshot_line_of_its_release(self) -> None:
         self.assertIncrement("2.0.0-SNAPSHOT.478", "2.0.0-M1")
@@ -1233,6 +1261,76 @@ class SnapshotLineTest(unittest.TestCase):
 
     def test_a_milestone_does_not_follow_a_release_candidate(self) -> None:
         self.assertNoIncrement("2.0.0-RC1", "2.0.0-M2")
+
+    def test_versions_leading_to_a_release_are_ordered(self) -> None:
+        """Compares every pair by the functions of the script, in one process."""
+        source = VERSION_BUMPED.read_text(encoding="utf-8")
+        functions = [re.search(rf"^{name}\(\) {{\n.*?^}}$", source, re.M | re.S)
+                     for name in ("normalize_version", "version_gt")]
+        self.assertNotIn(None, functions)
+        script = "\n".join(f.group() for f in functions) + """
+            for a in "$@"; do
+              for b in "$@"; do
+                if version_gt "$a" "$b"; then echo "$a > $b"; fi
+              done
+            done
+            """
+        result = subprocess.run(["bash", "-c", script, "bash", *self.ASCENDING],
+                                env=self.env(), capture_output=True, text=True, check=True)
+        expected = [f"{a} > {b}" for i, a in enumerate(self.ASCENDING)
+                    for b in self.ASCENDING[:i]]
+        self.assertEqual(result.stdout.splitlines(), expected)
+
+    def test_a_snapshot_of_a_prerelease_follows_the_snapshot_line(self) -> None:
+        self.assertIncrement("2.0.0-SNAPSHOT.478", "2.0.0-M1-SNAPSHOT.001")
+
+    def test_a_dash_may_precede_the_snapshot_number(self) -> None:
+        self.assertIncrement("2.0.0-SNAPSHOT.478", "2.0.0-M1-SNAPSHOT-001")
+
+    def test_an_unnumbered_snapshot_does_not_leave_the_snapshot_line(self) -> None:
+        self.assertNoIncrement("2.0.0-SNAPSHOT.478", "2.0.0-M1-SNAPSHOT")
+
+    def test_a_prerelease_snapshot_of_an_earlier_release_does_not_follow(self) -> None:
+        self.assertNoIncrement("2.0.0-SNAPSHOT.478", "1.9.0-M1-SNAPSHOT.001")
+
+    def test_a_snapshot_of_the_next_milestone_follows_a_milestone(self) -> None:
+        self.assertIncrement("2.0.0-M1", "2.0.0-M2-SNAPSHOT.001")
+
+    def test_a_milestone_follows_its_own_snapshots(self) -> None:
+        self.assertIncrement("2.0.0-M2-SNAPSHOT.002", "2.0.0-M2")
+
+    def test_a_snapshot_of_a_published_milestone_is_not_an_increment(self) -> None:
+        self.assertNoIncrement("2.0.0-M2", "2.0.0-M2-SNAPSHOT.003")
+
+    def test_a_release_follows_its_prereleases(self) -> None:
+        self.assertIncrement("2.0.0-RC1", "2.0.0")
+
+    def test_the_separator_before_snapshot_may_be_absent(self) -> None:
+        self.assertIncrement("2.0.0-M2SNAPSHOT.001", "2.0.0-M2")
+
+    def test_a_snapshot_without_the_separator_does_not_follow_its_milestone(self) -> None:
+        self.assertNoIncrement("2.0.0-M2", "2.0.0-M2SNAPSHOT.001")
+
+    def test_the_absent_separator_does_not_make_a_version_greater(self) -> None:
+        self.assertEqualVersions("2.0.0-M2-SNAPSHOT.001", "2.0.0-M2SNAPSHOT.001")
+
+    def test_neither_the_separator_nor_leading_zeros_matter(self) -> None:
+        self.assertEqualVersions("2.0.0-M2-SNAPSHOT-001", "2.0.0-M2-SNAPSHOT.1")
+
+    def test_leading_zeros_do_not_make_a_version_greater(self) -> None:
+        self.assertEqualVersions("2.0.0-M2-SNAPSHOT.1", "2.0.0-M2-SNAPSHOT-001")
+
+
+@unittest.skipUnless(shutil.which("gsort"), "requires `gsort` of GNU coreutils")
+class SnapshotLineGnuSortTest(SnapshotLineTest):
+    """The same cases with GNU `sort` on macOS, where `sort` is Apple's."""
+
+    def env(self) -> dict[str, str]:
+        bin_dir = FX.base / "gnu-sort"
+        if not bin_dir.exists():
+            bin_dir.mkdir()
+            (bin_dir / "sort").symlink_to(shutil.which("gsort"))
+        return {**FX.env, "PATH": f"{bin_dir}{os.pathsep}{FX.env['PATH']}"}
 
 
 class StalePinTest(HookTest):
