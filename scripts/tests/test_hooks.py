@@ -1172,8 +1172,8 @@ class DefaultBaseTest(HookTest):
 
 class SnapshotLineTest(unittest.TestCase):
     """How `version-bumped.sh` orders the snapshots, the milestones, and the
-    release candidates that lead to a release. The cases match those of
-    `scripts/test-revalidate-versions.sh` in `config`.
+    release candidates that lead to a release. The ordered list and the snapshot
+    cases match those of `scripts/test-revalidate-versions.sh` in `config`.
 
     `sort -V` ranks `M` and `RC` below `SNAPSHOT`, yet `2.0.0-M1` follows every
     `2.0.0-SNAPSHOT.N`: a coordinated milestone moves every repository off the

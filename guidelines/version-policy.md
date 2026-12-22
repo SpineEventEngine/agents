@@ -63,8 +63,8 @@ version counts as greater than every `SNAPSHOT.NUMBER` of the same release,
 although a plain-text comparison ranks `M` and `RC` below `SNAPSHOT`. Both
 version-increment checks recognize the move: `checkVersionIncrement` in CI,
 and the [`version-bumped`](../skills/version-bumped/SKILL.md) skill locally.
-The qualifier must read exactly `M<number>` or `RC<number>`, or be a snapshot of
-such a version, as described below.
+The qualifier must read exactly `M<number>` or `RC<number>`. A snapshot of such
+a version, described below, is recognized too.
 
 A release candidate ranks above every milestone of its release, as it is
 closer to the release: `2.0.0-M10` → `2.0.0-RC1` is an increment. The number
@@ -76,7 +76,7 @@ Returning to the snapshot line after a milestone needs no special rule:
 
 ### Snapshots of a milestone or a release candidate
 
-The development between milestones may use the snapshots of the next one:
+The development between milestones may use snapshots of the next one:
 
 ```
 MAJOR.MINOR.PATCH-M<N>-SNAPSHOT.NUMBER
@@ -94,7 +94,7 @@ follow the previous one. So, each step of this sequence is an increment:
 
 Once a milestone is out, its snapshots are over: `2.0.0-M2` →
 `2.0.0-M2-SNAPSHOT.003` is not an increment. Continue with
-`2.0.0-M3-SNAPSHOT.001`.
+`2.0.0-M3-SNAPSHOT.001`, or return to the snapshot line of the release.
 
 `NUMBER` is incremented in each pull request, as described in
 ["`SNAPSHOT` versions"](#snapshot-versions). Put a dot before it, not a dash.
