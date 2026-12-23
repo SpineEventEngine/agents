@@ -63,7 +63,8 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
   Do not name it when the name only repeats the variable, even if the types match:
   `FilterContext(operation, parent, field)`, not
   `FilterContext(operation = operation, parent = parent, field = field)`. The number of
-  arguments alone is not a reason to name them.
+  arguments alone is not a reason to name them. Java methods do not accept argument names; if
+  a value needs explaining there, put it in a `val` with a descriptive name.
 - **Deprecated API only on the operator's explicit instruction.** When a human operator directs
   you to use a deprecated API, confine the call to the narrowest scope and suppress the warning
   right there — `@Suppress("DEPRECATION")` (`"DEPRECATION_ERROR"` for error-level) followed by
@@ -114,10 +115,10 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
 When producing code: no fixed reply format. If a MUST rule shaped the change
 in a way a reader would not expect, say so in one line.
 
-When reviewing code: call out MUST-DO / MUST-NOT violations explicitly and suggest the minimal
-fix. End with a one-line verdict — `APPROVE`, `APPROVE WITH CHANGES`, or `REQUEST CHANGES` — so
-orchestrators such as `pre-pr` can aggregate the result. Use `APPROVE` when there is no MUST-rule
-violation to report.
+When reviewing code: call out MUST-DO / MUST-NOT violations explicitly, except for the harmless
+breaches of style rules described below, and suggest the minimal fix. End with a one-line
+verdict — `APPROVE`, `APPROVE WITH CHANGES`, or `REQUEST CHANGES` — so orchestrators such as
+`pre-pr` can aggregate the result. Use `APPROVE` when there is no MUST-rule violation to report.
 
 Report a breach of a style rule — one about how the code reads, such as named arguments or
 the choice of a scope function — only if it does harm in the code under review, and name that harm
