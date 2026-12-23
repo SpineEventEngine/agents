@@ -22,7 +22,9 @@ decision is required), and acting accordingly.
    the world. Read the build log at
    `$(git rev-parse --absolute-git-dir)/cascade-build.log` inside the failing
    repository, identify the first failing module, and rebuild only that module
-   (`./gradlew :<module>:build`) if confirmation is needed.
+   (`./gradlew :<module>:build`) if confirmation is needed. If the escalation
+   is about `Base.versionForBuildScript`, go to *Build-script Base gate*
+   instead.
 
 2. **Classify** the breakage.
 
@@ -59,6 +61,31 @@ decision is required), and acting accordingly.
    escalation), skip the `park` call and only report. Downstream repositories
    block automatically; independent branches of the graph continue.
 
+## Build-script Base gate
+
+`./cascade build` can exit 3 *before* Gradle runs, saying that
+`Base.versionForBuildScript` differs from `Base.version` and listing the files
+that read the build-script pin. Gradle did not run, so any build log in the
+repository is from an earlier build. Decide which Base the build script needs,
+and record the decision by running the subcommand the message prints from the
+superproject root; never edit `Base.kt` by hand:
+
+- **`follow`**: the build script runs the wave's own tools, so it needs the
+  wave's Base. Choose this when the classpath that uses the pin also holds an
+  artifact pinned to the wave version (in the 2.0.0-M1 wave, `core-jvm-compiler`
+  put `compiler-api:2.0.0-M1` on its build-script classpath). The subcommand
+  rewrites the pin and commits it; the repo then needs a rebuild.
+- **`keep --reason "..."`**: the build script runs a tool built against the
+  older Base. For example, `compiler` runs its dogfooding Compiler
+  (`Compiler.dogfoodingVersion`). The reason names that tool. The decision
+  covers the current value only: if a later `./config/pull` changes the pin,
+  the gate asks again.
+
+Neither choice uses an adapt round. For the commit that `follow` creates, see
+*Commit authorization*. When a listed file reads the pin in a `force(...)`
+whose comment explains it (as in `testlib`), read the comment: it usually says
+which classpath brings the conflicting version.
+
 ## Repo Notes
 
 - Never edit `buildSrc/**` (config-distributed) or `version.gradle.kts`
@@ -88,6 +115,10 @@ under these constraints:
   history-writing operation. Those require a separate authorization
   (`.agents/guidelines/safety-rules.md` → *Commits and history-writing*).
 
+It also authorizes the one commit that
+`./cascade buildscript-base <repo> follow` creates, which stages only
+`Base.kt`. That commit does not count toward the one above.
+
 **Sanctioned follow-up:** when a later wave step (a drift refresh or a repeated
 build round) surfaces new breakage in the same repository, a fresh invocation
 of this skill may commit again under the same constraints — one commit per
@@ -97,7 +128,16 @@ If the failure is classified semantic, report, park, and stop — do not create 
 
 ## Report
 
-Return exactly one of the two outcomes:
+Return exactly one of these outcomes:
+
+- **Decided** — the build-script Base gate stopped the build, and the choice
+  is recorded:
+
+  ```
+  Decided <repo>: build-script Base <follow|keep> (pin <version> vs Base.version <version>).
+  Why: <the tool on the build script that needs this Base>
+  Resume: ./cascade build <repo>
+  ```
 
 - **Adapted** — the commit was created:
 
