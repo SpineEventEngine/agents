@@ -60,8 +60,9 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
 - **Immutability by default** — `val` over `var`, `List` over `MutableList` in public API, `copy()` on data classes instead of mutation.
 - **Name an argument when its value does not tell what it is** — a bare `null`, a Boolean,
   a number, or one of several arguments of the same type that could be swapped unnoticed.
-  Do not name it when the name only repeats the variable: `FilterContext(operation, parent, field)`,
-  not `FilterContext(operation = operation, parent = parent, field = field)`. The number of
+  Do not name it when the name only repeats the variable, even if the types match:
+  `FilterContext(operation, parent, field)`, not
+  `FilterContext(operation = operation, parent = parent, field = field)`. The number of
   arguments alone is not a reason to name them.
 - **Deprecated API only on the operator's explicit instruction.** When a human operator directs
   you to use a deprecated API, confine the call to the narrowest scope and suppress the warning
@@ -113,12 +114,15 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
 When producing code: no fixed reply format. If a MUST rule shaped the change
 in a way a reader would not expect, say so in one line.
 
-When reviewing code: call out MUST-DO / MUST-NOT violations explicitly and suggest the minimal fix. End with a one-line verdict — `APPROVE`, `APPROVE WITH CHANGES`, or `REQUEST CHANGES` — so orchestrators such as `pre-pr` can aggregate the result. Use `APPROVE` when no MUST rules are violated.
+When reviewing code: call out MUST-DO / MUST-NOT violations explicitly and suggest the minimal
+fix. End with a one-line verdict — `APPROVE`, `APPROVE WITH CHANGES`, or `REQUEST CHANGES` — so
+orchestrators such as `pre-pr` can aggregate the result. Use `APPROVE` when there is no MUST-rule
+violation to report.
 
-Report a style rule — one about how the code reads, such as named arguments or the choice of
-a scope function — only if breaking it does harm in the code under review, and name that harm in
-the finding. Otherwise, leave it out of both the findings and the verdict. Report every violation
-of the other rules, including:
+Report a breach of a style rule — one about how the code reads, such as named arguments or
+the choice of a scope function — only if it does harm in the code under review, and name that harm
+in the finding. Otherwise, leave it out of both the findings and the verdict. Report every violation
+of the other rules. These are not style rules in this sense:
 
 - Correctness and API design: null-safety, coroutines, `Flow`, error handling, immutability.
 - Conventions that are strict on purpose: deprecated API, "Main declaration first", comments on
