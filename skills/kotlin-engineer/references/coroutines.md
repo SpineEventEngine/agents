@@ -68,7 +68,9 @@ Assumes you know `suspend`, `launch` / `async`, `Flow` / `StateFlow` / `SharedFl
 - `MutableStateFlow(initial).asStateFlow()` — always active.
 - `flow.stateIn(scope, SharingStarted.Eagerly, initial)` — active while scope alive.
 - `flow.stateIn(scope, SharingStarted.Lazily, initial)` — activates on first subscriber, stays.
-- `flow.stateIn(scope, SharingStarted.WhileSubscribed(5_000), initial)` — **the right default for mobile / screen-scoped state** (keeps alive 5 s after last subscriber to survive rotation without restart).
+- `flow.stateIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000), initial)` —
+  **the right default for mobile / screen-scoped state** (keeps alive 5 s after last subscriber
+  to survive rotation without restart).
 
 ## `callbackFlow` / `channelFlow`
 
