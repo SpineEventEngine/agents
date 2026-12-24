@@ -460,45 +460,143 @@ def is_copyright_header(text: str) -> bool:
     )
 
 
+# The comment marker that opens a header line (`/*`, `*`, `#`, `<!--`, or the
+# `~` of an XML header), and the one that closes a comment (`*/`, `-->`).
+COMMENT_OPENER = re.compile(r"^\s*(?:/\*+|\*|#+|<!--|~)?")
+COMMENT_CLOSER = re.compile(r"\s*(?:\*/|-->)\s*$")
+
+
+def copyright_lines(header: str) -> list[str]:
+    """Returns the lines of *header* that open with `Copyright`.
+
+    The lines come without their comment markers.
+    """
+    lines = (
+        COMMENT_CLOSER.sub("", COMMENT_OPENER.sub("", line, count=1)).strip()
+        for line in header.splitlines()
+    )
+    return [line for line in lines if line.startswith("Copyright")]
+
+
 def preserve_foreign_attribution(header: str, notice: str, year: str) -> str:
     """Carry third-party copyright credit from the old *header* into *notice*.
 
-    The IntelliJ profile stamps a single-holder line — e.g.
-    ``Copyright <year>, TeamDev. All rights reserved.`` — so a header that reads
-    ``Copyright 2023, The Flogger Authors; 2024, TeamDev. ...`` would otherwise
-    lose the upstream credit on every re-stamp. Apache-2.0 §4(c) requires
-    retaining that credit. When the existing header lists holders ahead of the
-    profile's own (separated by ``;``), keep them verbatim and refresh only the
-    trailing (profile-holder) year; return the notice to stamp.
+    The IntelliJ profile stamps a single-holder line, e.g.
+    ``Copyright <year> CodeMatters, Lda.``, so a header derived from an
+    upstream project would otherwise lose the upstream credit on every
+    re-stamp. Apache-2.0 §4(c) requires retaining that credit. Returns the
+    notice to stamp.
 
-    Nothing is hard-coded to a specific project: the profile's first line
-    defines ``head`` (text before its year) and ``tail`` (text after it), and
-    any segments the old header carries between them, before the last, are
-    preserved as foreign attribution.
+    An upstream credit takes one of two forms:
+
+    - its own line, e.g. ``Copyright 2023, The Flogger Authors.`` above the
+      profile holder's line. Every copyright line that fits none of the
+      profile's own is kept verbatim, in its place.
+    - a segment ahead of the profile holder's on the same line, separated by
+      ``;``: ``Copyright 2023, The Flogger Authors; 2025, TeamDev. ...``. The
+      segments are kept, and only the trailing (profile-holder) year is
+      refreshed. When several lines fit the same line of the profile, the
+      segments of all of them go into it, each once.
+
+    Only lines that open with ``Copyright`` are carried over: the notice
+    replaces any other attribution in the old header.
+
+    An old line fits a copyright line of the profile when it has the line's
+    ``head`` (the text before its year) and ``tail`` (the text after it),
+    whatever stands between them: a year, a range, or holders ahead of the
+    profile's. Each copyright line of the profile, the first and any that
+    follow it, is stamped once, with the segments of the old lines that fit
+    it. If no line fits any of them, because the profile's holder or its
+    wording has changed since the header was stamped, the last copyright line
+    is taken for the former holder's, and the new notice replaces it.
+    Segments ahead of the former holder's on that line become a notice of
+    their own. The rule is positional, so an upstream credit on that last
+    line is replaced: one that is the header's only copyright line, or one
+    below the former holder's. Nothing is hard-coded to a specific project.
     """
     lines = notice.split("\n")
-    head, sep, tail = lines[0].partition(year)
-    if not sep or not tail:
-        # The profile's first line carries no year token to anchor on, so there
-        # is no holder segment to preserve; stamp the notice unchanged.
+    notices = copyright_lines(header)
+    if not notices:
         return notice
-    match = re.search(
-        re.escape(head) + r"(?P<middle>.*?)" + re.escape(tail), header
+    # The profile's own copyright lines: its first, and any that follow it.
+    stamped = [
+        0,
+        *(i for i, line in enumerate(lines) if i and line.startswith("Copyright")),
+    ]
+    shapes = {i: holder_shape(lines[i], year) for i in stamped}
+    owners = [
+        next((i for i in stamped if fits(line, lines[i], shapes[i])), None)
+        for line in notices
+    ]
+    refreshed = {
+        i: merge_holders(
+            [line for line, owner in zip(notices, owners) if owner == i],
+            lines[i],
+            shapes[i],
+            year,
+        )
+        for i in stamped
+    }
+    fitting = [n for n, owner in enumerate(owners) if owner == 0]
+    foreign = [n for n, owner in enumerate(owners) if owner is None]
+    if fitting:
+        own = fitting[-1]
+    elif foreign and len(foreign) == len(notices):
+        # No old line fits any of the profile's: the holder has changed.
+        own = foreign.pop()
+        former, semicolon, _ = notices[own].rpartition(";")
+        if semicolon:
+            former = former.rstrip()
+            notices[own] = former if former.endswith(".") else f"{former}."
+            foreign.append(own)
+    else:
+        # The profile's first line has no holder of its own (an SPDX line), or
+        # its holder is missing while another of the profile's is present:
+        # every other line is kept, above the notice.
+        own = len(notices)
+    before = [notices[n] for n in foreign if n <= own]
+    after = [notices[n] for n in foreign if n > own]
+    rest = [refreshed.get(i, line) for i, line in enumerate(lines) if i]
+    return "\n".join([*before, refreshed[0], *after, *rest])
+
+
+def holder_shape(line: str, year: str) -> re.Pattern[str] | None:
+    """Returns the pattern of a copyright *line* of the profile, whatever its year.
+
+    The pattern captures what stands in place of the year as ``middle``. It is
+    ``None`` when the line has no year, or nothing after it, to anchor on: then
+    only the line itself fits, and no holders are merged into it.
+    """
+    head, sep, tail = line.partition(year)
+    if not (sep and tail):
+        return None
+    return re.compile(re.escape(head) + r"(?P<middle>.*?)" + re.escape(tail))
+
+
+def fits(line: str, stamped: str, shape: re.Pattern[str] | None) -> bool:
+    """Tells whether an old *line* fits the *stamped* line of the profile."""
+    return bool(shape.fullmatch(line)) if shape else line == stamped
+
+
+def merge_holders(
+    old: list[str], stamped: str, shape: re.Pattern[str] | None, year: str
+) -> str:
+    """Returns the *stamped* line of the profile, with the holders ahead of it kept.
+
+    *old* holds the lines of the old header that fit *stamped*, in order. The
+    holders ahead of the profile's in any of them are kept, each once, and
+    joined by ``; ``.
+    """
+    if shape is None:
+        return stamped
+    holders = dict.fromkeys(
+        segment.strip()
+        for line in old
+        for segment in shape.fullmatch(line).group("middle").split(";")[:-1]
+        if segment.strip()
     )
-    if match is None:
-        # The old header's copyright line does not match the profile's shape
-        # (different holder or wording); leave the notice untouched.
-        return notice
-    segments = match.group("middle").split(";")
-    if len(segments) < 2:
-        # Only the profile holder's own credit is present — the ordinary case;
-        # the plain notice (with the current year) is already correct.
-        return notice
-    last = segments[-1]
-    leading = last[: len(last) - len(last.lstrip())]
-    segments[-1] = leading + year
-    merged_first = head + ";".join(segments) + tail
-    return "\n".join([merged_first, *lines[1:]])
+    head, _, tail = stamped.partition(year)
+    return head + "; ".join([*holders, year]) + tail
 
 
 def updated_text(text: str, notice: str, style: str, year: str) -> str:
