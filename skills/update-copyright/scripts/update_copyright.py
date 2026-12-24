@@ -506,14 +506,13 @@ def preserve_foreign_attribution(header: str, notice: str, year: str) -> str:
     whatever stands between them: a year, a range, or holders ahead of the
     profile's. Each copyright line of the profile, the first and any that
     follow it, is stamped once, with the segments of the old lines that fit
-    it. If no line fits the profile's first, because the profile's holder or
-    its wording has changed since the header was stamped, the last copyright
-    line that fits none of the profile's is taken for the former holder's,
-    and the new notice replaces it. Segments ahead of the former holder's on
-    that line become a notice of their own. The rule is positional, so an
-    upstream credit on that last line is replaced: one that is the header's
-    only copyright line, or one below the former holder's. Nothing is
-    hard-coded to a specific project.
+    it. If no line fits any of them, because the profile's holder or its
+    wording has changed since the header was stamped, the last copyright line
+    is taken for the former holder's, and the new notice replaces it.
+    Segments ahead of the former holder's on that line become a notice of
+    their own. The rule is positional, so an upstream credit on that last
+    line is replaced: one that is the header's only copyright line, or one
+    below the former holder's. Nothing is hard-coded to a specific project.
     """
     lines = notice.split("\n")
     notices = copyright_lines(header)
@@ -542,7 +541,8 @@ def preserve_foreign_attribution(header: str, notice: str, year: str) -> str:
     foreign = [n for n, owner in enumerate(owners) if owner is None]
     if fitting:
         own = fitting[-1]
-    elif foreign:
+    elif foreign and len(foreign) == len(notices):
+        # No old line fits any of the profile's: the holder has changed.
         own = foreign.pop()
         former, semicolon, _ = notices[own].rpartition(";")
         if semicolon:
@@ -550,6 +550,9 @@ def preserve_foreign_attribution(header: str, notice: str, year: str) -> str:
             notices[own] = former if former.endswith(".") else f"{former}."
             foreign.append(own)
     else:
+        # The profile's first line has no holder of its own (an SPDX line), or
+        # its holder is missing while another of the profile's is present:
+        # every other line is kept, above the notice.
         own = len(notices)
     before = [notices[n] for n in foreign if n <= own]
     after = [notices[n] for n in foreign if n > own]

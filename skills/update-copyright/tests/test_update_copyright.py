@@ -902,6 +902,51 @@ class UpdateCopyrightTest(unittest.TestCase):
 
             self.assertIn("Updated 0 file(s).", rerun.stdout)
 
+    def test_profile_opening_with_spdx_keeps_third_party_notice(self) -> None:
+        # Regression test (Copilot on agents#74): the profile's first line is
+        # an SPDX identifier, so no old line fits it, but its holder's line is
+        # present. That is not a holder change, and the upstream notice stays.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(
+                root,
+                "SPDX-License-Identifier: Apache-2.0&#10;"
+                "Copyright ${today.year} CodeMatters, Lda.",
+            )
+            source = root / "LogSiteKey.kt"
+            source.write_text(
+                "/*\n"
+                " * SPDX-License-Identifier: Apache-2.0\n"
+                " * Copyright 2023, The Flogger Authors.\n"
+                " * Copyright 2025 CodeMatters, Lda.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "LogSiteKey.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                source.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors.\n"
+                " * SPDX-License-Identifier: Apache-2.0\n"
+                " * Copyright 2026 CodeMatters, Lda.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+            )
+
+            rerun = self.run_script(root, "--year", "2026", "LogSiteKey.kt")
+
+            self.assertIn("Updated 0 file(s).", rerun.stdout)
+
     def test_holder_change_replaces_a_single_notice(self) -> None:
         # Without an upstream credit, the former holder's notice is replaced
         # as before.

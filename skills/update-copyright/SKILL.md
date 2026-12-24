@@ -43,9 +43,9 @@ carried over: the notice replaces any other attribution in the old header.
 A profile with more than one copyright line is handled the same way, line by line: an old
 line that fits one of them, with a year range or upstream segments, is refreshed into it.
 
-When no copyright line fits the profile's first line (for example, because the profile's
-holder has changed since the header was stamped), the script takes the last copyright line
-for the former holder's and replaces it. Segments ahead of the former holder's on that line
+When no copyright line fits any of the profile's (for example, because the profile's holder
+has changed since the header was stamped), the script takes the last copyright line for the
+former holder's and replaces it. Segments ahead of the former holder's on that line
 become a notice of their own: `Copyright 2023, The Flogger Authors; 2025, TeamDev. …`
 becomes `Copyright 2023, The Flogger Authors.` above the new holder's line. The rule is
 positional, so an upstream credit on the last copyright line is replaced. That happens when
