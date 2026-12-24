@@ -65,7 +65,7 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
   `FilterContext(operation = operation, parent = parent, field = field)`. Keep a name that the call
   needs, such as after a skipped default parameter. The number of arguments alone is not a reason
   to name them. Where Kotlin does not accept names, as in calls to Java code or through function
-  types, put a value that needs explaining in a `val` with a descriptive name.
+  types, put a value that needs explaining in a `val` of the parameter's type with a clear name.
 - **Deprecated API only on the operator's explicit instruction.** When a human operator directs
   you to use a deprecated API, confine the call to the narrowest scope and suppress the warning
   right there — `@Suppress("DEPRECATION")` (`"DEPRECATION_ERROR"` for error-level) followed by
