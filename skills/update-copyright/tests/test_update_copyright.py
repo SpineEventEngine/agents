@@ -611,6 +611,72 @@ class UpdateCopyrightTest(unittest.TestCase):
             self.assertEqual(rerun.returncode, 0, rerun.stderr)
             self.assertIn("Updated 0 file(s).", rerun.stdout)
 
+    def test_segments_of_every_line_that_fits_the_profile_are_retained(self) -> None:
+        # Regression test (Codex on agents#74): two lines fit the profile, and
+        # only the earlier one credits the upstream. The credit must survive
+        # the merge into the one line stamped, and a holder named on both lines
+        # is kept once.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root)
+            first = root / "First.kt"
+            first.write_text(
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors; 2024, TeamDev."
+                " All rights reserved.\n"
+                " * Copyright 2025, TeamDev. All rights reserved.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+                encoding="utf-8",
+            )
+            second = root / "Second.kt"
+            second.write_text(
+                "/*\n"
+                " * Copyright 2015, Google Inc.; 2023, The Flogger Authors;"
+                " 2024, TeamDev. All rights reserved.\n"
+                " * Copyright 2023, The Flogger Authors; 2025, TeamDev."
+                " All rights reserved.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "First.kt", "Second.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                first.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors; 2026, TeamDev."
+                " All rights reserved.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+            )
+            self.assertEqual(
+                second.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2015, Google Inc.; 2023, The Flogger Authors;"
+                " 2026, TeamDev. All rights reserved.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+            )
+
+            rerun = self.run_script(root, "--year", "2026", "First.kt", "Second.kt")
+
+            self.assertIn("Updated 0 file(s).", rerun.stdout)
+
     def test_indented_third_party_segments_are_retained(self) -> None:
         # Extra space after the comment marker must not hide the credit.
         with tempfile.TemporaryDirectory() as temp_dir:

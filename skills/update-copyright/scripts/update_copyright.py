@@ -498,7 +498,8 @@ def preserve_foreign_attribution(header: str, notice: str, year: str) -> str:
     - a segment ahead of the profile holder's on the same line, separated by
       ``;``: ``Copyright 2023, The Flogger Authors; 2025, TeamDev. ...``. The
       segments are kept, and only the trailing (profile-holder) year is
-      refreshed.
+      refreshed. When several lines fit the profile, the segments of all of
+      them go into the one line stamped, each once.
 
     Only lines that open with ``Copyright`` are carried over: the notice
     replaces any other attribution in the old header.
@@ -535,8 +536,11 @@ def preserve_foreign_attribution(header: str, notice: str, year: str) -> str:
     if fitting:
         own = fitting[-1]
         before = [line for i, line in enumerate(notices[:own]) if i not in fitting]
-        match = shape.fullmatch(notices[own])
-        first = merge_holders(match, head, tail, year) if anchored else profile_line
+        if anchored:
+            middles = [shape.fullmatch(notices[i]).group("middle") for i in fitting]
+            first = merge_holders(middles, head, tail, year)
+        else:
+            first = profile_line
     else:
         own = len(notices) - 1
         before = notices[:own]
@@ -548,19 +552,20 @@ def preserve_foreign_attribution(header: str, notice: str, year: str) -> str:
     return "\n".join([*before, first, *notices[own + 1 :], *lines[1:]])
 
 
-def merge_holders(match: re.Match[str], head: str, tail: str, year: str) -> str:
+def merge_holders(middles: list[str], head: str, tail: str, year: str) -> str:
     """Returns the profile holder's line, keeping the holders listed ahead of it.
 
-    *match* is the old line, matched against the profile's first line.
+    *middles* hold the text between ``head`` and ``tail`` of each old line that
+    fits the profile, in order. The holders ahead of the profile holder's in
+    any of them are kept, each once, and joined by ``; ``.
     """
-    segments = match.group("middle").split(";")
-    if len(segments) < 2:
-        # Only the profile holder's own credit is present: the ordinary case.
-        return head + year + tail
-    last = segments[-1]
-    leading = last[: len(last) - len(last.lstrip())]
-    segments[-1] = leading + year
-    return head + ";".join(segments) + tail
+    holders = dict.fromkeys(
+        segment.strip()
+        for middle in middles
+        for segment in middle.split(";")[:-1]
+        if segment.strip()
+    )
+    return head + "; ".join([*holders, year]) + tail
 
 
 def updated_text(text: str, notice: str, style: str, year: str) -> str:
