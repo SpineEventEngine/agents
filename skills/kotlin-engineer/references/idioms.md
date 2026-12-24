@@ -157,5 +157,6 @@ The rule on when to name an argument is in `SKILL.md`, section "MUST DO". Two ca
   The arguments of a Java annotation, except `value`, also need their names.
 - **Kotlin does not accept names** in calls to Java methods and constructors, in calls through
   function types, and for single elements of a `vararg`. If a value needs explaining there, put it
-  in a `val` with a descriptive name, and keep the parameter's type. For `schedule: (Long) -> Unit`, write `val delayMillis = 5_000L`:
-  without the `L`, the `val` is an `Int`, and `schedule(delayMillis)` does not compile.
+  in a `val` with a descriptive name, and keep the parameter's type. For
+  `schedule: (Long) -> Unit`, write `val delayMillis = 5_000L`: without the `L`, the `val` is
+  an `Int`, and `schedule(delayMillis)` does not compile.
