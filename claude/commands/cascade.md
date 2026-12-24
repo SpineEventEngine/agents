@@ -18,9 +18,11 @@ single active manifest under `.agents/tasks/cascade-*.json` is used (export
 prompt):** for the branches of the active wave only, the commits produced by
 `./cascade` subcommands and by the skills it names on exit 3 (`bump-version`,
 `cascade-adapt`) are authorized, as are the `git push` and `gh pr create`
-operations that `./cascade ship` and `./cascade close --ship` perform for those
-same branches. (`pre-pr` writes its sentinel file, not a commit, and needs no
-grant.) No history rewriting, no merges: `gh pr merge` stays with humans.
+operations that `./cascade ship` and `./cascade close --ship` perform, and the
+`gh pr ready` that `./cascade ready` performs, for those same branches.
+(`pre-pr` writes its sentinel file, not a commit, and needs no grant.) No
+history rewriting, no merges: `gh pr merge` stays with humans, `--auto`
+included.
 
 One iteration:
 
@@ -32,19 +34,37 @@ One iteration:
    - `PREPR:<r>` → run the `pre-pr` skill inside `<r>` (scope: dependency/code
      change → `./gradlew build dokkaGenerate`; the wave's clean build already
      ran), then `./cascade ship <r>`
-   - `SHIP:<r>` → `./cascade ship <r>`
+   - `SHIP:<r>` → `./cascade ship <r>` (the PR opens as a draft)
+   - `READY:<r>` → `./cascade ready <r>`: every check on `<r>`'s draft wave PR
+     passed, so it marks the PR ready for review, which makes the
+     organization's ruleset request the Copilot review now. Never run
+     `gh pr ready` or request a review yourself. `ready` checks again: on
+     exit 4 (checks running) treat it as `WAIT-REVIEW:<r>`; on exit 3 (a check
+     failed) report the PR under **Needed from you** — it names no skill.
+     Auto-merge comes next, and `gh pr merge` stays with humans: list the PR
+     under **Needed from you** as `gh pr merge <url> --auto --merge`.
+   - `READY:config` → `./cascade ready config`: the same for the closing
+     `config` PR.
    - `CLOSE` → `./cascade close`, then `pre-pr` in `config`, then
-     `./cascade close --ship`
+     `./cascade close --ship`. The closing PR opens as a draft too:
+     `WAIT-REVIEW:config` while its checks run, then `READY:config`.
+   - `DONE` → nothing to run: the closing PR is ready for review or merged.
+     `DONE` is final only once it merges: a closing PR closed without
+     merging records no vector, and `next` prints `CLOSE` again — run it as
+     above.
 3. On **exit 3**: run exactly the skill the message names, in the repo it
    names, then re-run the printed resume command. Never improvise past a gate.
 4. On **exit 5** (throttling halt): stop all builds immediately, tell the user,
    and wait for their explicit `./cascade resume` decision. Do not retry.
-5. When only `WAIT-*` actions remain: run `./cascade await --timeout-min 30`
-   **in the background** and end the turn — its exit re-invokes the session.
-   On `TIMEOUT` (exit 4): post a one-line heartbeat and re-await; after two
-   idle cycles, extend to `--timeout-min 60`.
+5. When only `WAIT-*` actions remain (`WAIT-REVIEW:config` included): run
+   `./cascade await --timeout-min 30` **in the background** and end the turn —
+   its exit re-invokes the session. On `TIMEOUT` (exit 4): post a one-line
+   heartbeat and re-await; after two idle cycles, extend to `--timeout-min 60`.
+   A `WAIT-REVIEW` whose status note reads `draft, a check failed` needs a fix,
+   not a wait: list it under **Needed from you**.
 6. End every iteration with the status table plus a short **"Needed from you"**
-   list (PRs awaiting review, parks awaiting decisions).
+   list (PRs awaiting review, the auto-merge lines of PRs marked ready this
+   iteration, drafts with a failed check, parks awaiting decisions).
 
 Honesty rules: never advance state by memory — only `./cascade status` output
 counts; never report a repo done without its `published-remote` derivation; a
