@@ -19,10 +19,9 @@ prompt):** for the branches of the active wave only, the commits produced by
 `./cascade` subcommands and by the skills it names on exit 3 (`bump-version`,
 `cascade-adapt`) are authorized, as are the `git push` and `gh pr create`
 operations that `./cascade ship` and `./cascade close --ship` perform, and the
-`gh pr ready` that `./cascade ready` performs, for those same branches.
-(`pre-pr` writes its sentinel file, not a commit, and needs no grant.) No
-history rewriting, no merges: `gh pr merge` stays with humans, `--auto`
-included.
+`gh pr ready` that `./cascade ready` performs, for those same branches. (`pre-pr`
+writes its sentinel file, not a commit, and needs no grant.) No history
+rewriting, no merges: `gh pr merge` stays with humans, `--auto` included.
 
 One iteration:
 
@@ -41,15 +40,16 @@ One iteration:
      `gh pr ready` or request a review yourself. `ready` checks again: on
      exit 4 (checks running) treat it as `WAIT-REVIEW:<r>`; on exit 3 (a check
      failed) report the PR under **Needed from you** — it names no skill.
-     Auto-merge comes next, and `gh pr merge` stays with humans: list the PR
-     under **Needed from you** as `gh pr merge <url> --auto --merge`.
+     After a successful `ready`, auto-merge comes next, and `gh pr merge` stays
+     with humans: list the PR under **Needed from you** as
+     `gh pr merge <url> --auto --merge`.
    - `READY:config` → `./cascade ready config`: the same for the closing
      `config` PR.
    - `CLOSE` → `./cascade close`, then `pre-pr` in `config`, then
      `./cascade close --ship`. The closing PR opens as a draft too:
      `WAIT-REVIEW:config` while its checks run, then `READY:config`.
    - `DONE` → nothing to run: the closing PR is ready for review or merged.
-     `DONE` is final only once it merges: a closing PR closed without
+     `DONE` is final only once that PR merges: a closing PR closed without
      merging records no vector, and `next` prints `CLOSE` again — run it as
      above.
 3. On **exit 3**: run exactly the skill the message names, in the repo it
@@ -60,8 +60,10 @@ One iteration:
    `./cascade await --timeout-min 30` **in the background** and end the turn —
    its exit re-invokes the session. On `TIMEOUT` (exit 4): post a one-line
    heartbeat and re-await; after two idle cycles, extend to `--timeout-min 60`.
-   A `WAIT-REVIEW` whose status note reads `draft, a check failed` needs a fix,
-   not a wait: list it under **Needed from you**.
+   A `WAIT-REVIEW` whose status note starts with `draft, a check failed` needs
+   a fix, not a wait: list it under **Needed from you**. `status` has no row
+   for the closing PR, so on a `TIMEOUT` with `WAIT-REVIEW:config` left, probe
+   it with `./cascade ready config` and handle the exit as under `READY:<r>`.
 6. End every iteration with the status table plus a short **"Needed from you"**
    list (PRs awaiting review, the auto-merge lines of PRs marked ready this
    iteration, drafts with a failed check, parks awaiting decisions).
