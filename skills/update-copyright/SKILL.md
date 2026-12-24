@@ -40,6 +40,8 @@ year. This keeps the upstream attribution that Apache-2.0 §4(c) requires, inste
 collapsing the header to the profile's single-holder notice. A header that carries only the
 profile's own holder is stamped exactly as before. Only lines that begin with `Copyright` are
 carried over: the notice replaces any other attribution in the old header.
+A profile with more than one copyright line is handled the same way, line by line: an old
+line that fits one of them, with a year range or upstream segments, is refreshed into it.
 
 When no copyright line fits the profile's first line (for example, because the profile's
 holder has changed since the header was stamped), the script takes the last copyright line

@@ -800,11 +800,7 @@ class UpdateCopyrightTest(unittest.TestCase):
         # and must not be carried over as well, or each run would repeat it.
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            self.write_derived_profile(
-                root,
-                "Copyright ${today.year} ACME.&#10;"
-                "Copyright ${today.year} Widgets.",
-            )
+            self.write_derived_profile(root, self.ACME_WIDGETS_LINES)
             source = root / "Widget.kt"
             source.write_text(
                 "/*\n"
@@ -832,6 +828,79 @@ class UpdateCopyrightTest(unittest.TestCase):
                 "\n"
                 "package io.spine.widget\n",
             )
+
+    def test_further_profile_line_is_refreshed_from_a_year_range(self) -> None:
+        # Regression test (Copilot on agents#74): an old line with a year
+        # range fits the profile's second copyright line and is refreshed,
+        # not kept beside it.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root, self.ACME_WIDGETS_LINES)
+            source = root / "Widget.kt"
+            source.write_text(
+                "/*\n"
+                " * Copyright 2025 ACME.\n"
+                " * Copyright 2020-2025 Widgets.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.widget\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "Widget.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                source.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2026 ACME.\n"
+                " * Copyright 2026 Widgets.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.widget\n",
+            )
+
+    def test_further_profile_line_keeps_its_upstream_segments(self) -> None:
+        # Regression test (Copilot on agents#74): the upstream credit on the
+        # profile's second copyright line is kept, and its year refreshed.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root, self.ACME_WIDGETS_LINES)
+            source = root / "Widget.kt"
+            source.write_text(
+                "/*\n"
+                " * Copyright 2025 ACME.\n"
+                " * Copyright 2023, The Flogger Authors; 2025 Widgets.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.widget\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "Widget.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                source.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2026 ACME.\n"
+                " * Copyright 2023, The Flogger Authors; 2026 Widgets.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.widget\n",
+            )
+
+            rerun = self.run_script(root, "--year", "2026", "Widget.kt")
+
+            self.assertIn("Updated 0 file(s).", rerun.stdout)
 
     def test_holder_change_replaces_a_single_notice(self) -> None:
         # Without an upstream credit, the former holder's notice is replaced
@@ -1000,6 +1069,9 @@ class UpdateCopyrightTest(unittest.TestCase):
 
     TEAMDEV_LINE = "Copyright ${today.year}, TeamDev. All rights reserved."
     CODEMATTERS_LINE = "Copyright ${today.year} CodeMatters, Lda."
+    ACME_WIDGETS_LINES = (
+        "Copyright ${today.year} ACME.&#10;Copyright ${today.year} Widgets."
+    )
 
     @classmethod
     def write_derived_profile(cls, root: Path, first_line: str = TEAMDEV_LINE) -> None:
