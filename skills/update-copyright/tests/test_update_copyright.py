@@ -677,6 +677,39 @@ class UpdateCopyrightTest(unittest.TestCase):
 
             self.assertIn("Updated 0 file(s).", rerun.stdout)
 
+    def test_segments_of_an_earlier_fitting_line_survive_with_codematters(self) -> None:
+        # Regression test (Copilot on agents#74): the same layout with the
+        # CodeMatters profile, whose holder follows the year without a comma.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root, self.CODEMATTERS_LINE)
+            source = root / "LogSiteKey.kt"
+            source.write_text(
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors; 2025 CodeMatters, Lda.\n"
+                " * Copyright 2025 CodeMatters, Lda.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "LogSiteKey.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                source.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors; 2026 CodeMatters, Lda.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+            )
+
     def test_indented_third_party_segments_are_retained(self) -> None:
         # Extra space after the comment marker must not hide the credit.
         with tempfile.TemporaryDirectory() as temp_dir:
