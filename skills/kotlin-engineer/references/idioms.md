@@ -17,6 +17,7 @@ Assumes you know scope functions, data/sealed/value classes, extension functions
 - [Enums vs sealed][i11]
 - [Domain modelling — non-obvious policy][i12]
 - [When you'd reach for Java-idiom and Kotlin has a better one][i13]
+- [Argument names — special cases][i14]
 
 [i1]: #scope-functions--pick-by-intent
 [i2]: #classes--pick-the-right-kind
@@ -31,6 +32,7 @@ Assumes you know scope functions, data/sealed/value classes, extension functions
 [i11]: #enums-vs-sealed
 [i12]: #domain-modelling--non-obvious-policy
 [i13]: #when-youd-reach-for-java-idiom-and-kotlin-has-a-better-one
+[i14]: #argument-names--special-cases
 
 ## Scope functions — pick by intent
 
@@ -144,3 +146,15 @@ Pitfalls:
 | Manual `Builder` class | primary constructor + `copy()` + default args |
 | Anonymous inner class for a single method | lambda or function reference |
 | `if (x != null) x.foo() else null` | `x?.foo()` |
+
+## Argument names — special cases
+
+The rule on when to name an argument is in `SKILL.md`, section "MUST DO". Two cases need more care:
+
+- **The call needs the name.** Keep it even if it repeats the variable. For
+  `fun connect(host: String = "localhost", port: Int = 443)`, `connect(port = port)` keeps
+  the default host, while `connect(port)` passes the port as the host and does not compile.
+- **Kotlin does not accept names** in calls to Java methods and constructors, or through function
+  types. If a value needs explaining there, put it in a `val` with a descriptive name, and keep
+  the parameter's type. For `schedule: (Long) -> Unit`, write `val delayMillis = 5_000L`:
+  without the `L`, the `val` is an `Int`, and `schedule(delayMillis)` does not compile.
