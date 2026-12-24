@@ -46,16 +46,18 @@ One iteration:
    - `READY:config` → `./cascade ready config`: the same for the closing
      `config` PR.
    - `FIX-PUBLISH:<r>` → `<r>`'s `publish.yml` run failed after its PR merged,
-     or never started (`status` links the run). A human fixes the cause, often
-     in `config`: list it under **Needed from you**.
+     or never started (`status` links the run, or the merge commit if none
+     started). A human fixes the cause, often in `config`: list it under
+     **Needed from you**.
    - `REBUMP:<r>` → the base branch published the wave's version of `<r>`
      first. A human merges the base branch into the wave branch, resolving a
      `version.gradle.kts` conflict by the `bump-version` Conflict Rule: list it
      under **Needed from you**.
    - After either fix, once the user says it is done: `./cascade refresh <r>`
-     bumps `<r>` to a new version and exits 3 to ask for the rebuild. Take it
-     on through the `BUILD`, `PREPR`, and `SHIP` that `next` prints, and re-pin
-     each downstream repo with `./cascade refresh <downstream>`.
+     re-runs `prep` for `<r>` and exits 3 to ask for the rebuild. Take it on
+     through the `BUILD` and `PREPR` that `next` prints (`PREPR` ends with
+     `./cascade ship <r>`), and re-pin each downstream repo with
+     `./cascade refresh <downstream>`.
    - `CLOSE` → `./cascade close`, then `pre-pr` in `config`, then
      `./cascade close --ship`. The closing PR opens as a draft too:
      `WAIT-REVIEW:config` while its checks run, then `READY:config`.
@@ -67,7 +69,8 @@ One iteration:
    names, then re-run the printed resume command. Never improvise past a gate.
 4. On **exit 5** (throttling halt): stop all builds immediately, tell the user,
    and wait for their explicit `./cascade resume` decision. Do not retry.
-5. When only `WAIT-*` actions remain (`WAIT-REVIEW:config` included): run
+5. When only `WAIT-*` actions remain (`WAIT-REVIEW:config` included), not
+   counting `FIX-PUBLISH` and `REBUMP`, which wait on a human: run
    `./cascade await --timeout-min 30` **in the background** and end the turn —
    its exit re-invokes the session. On `TIMEOUT` (exit 4): post a one-line
    heartbeat and re-await; after two idle cycles, extend to `--timeout-min 60`.
