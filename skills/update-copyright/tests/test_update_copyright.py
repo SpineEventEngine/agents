@@ -476,6 +476,296 @@ class UpdateCopyrightTest(unittest.TestCase):
                 "package io.spine.logging\n",
             )
 
+    def test_third_party_notice_on_its_own_line_is_retained(self) -> None:
+        # Regression test: `logging` credits Flogger on a line of its own,
+        # above the profile holder's line. Re-stamping refreshes only the
+        # profile holder's line and keeps the upstream notice verbatim.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root, self.CODEMATTERS_LINE)
+            source = root / "LogSiteKey.kt"
+            source.write_text(
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors.\n"
+                " * Copyright 2025 CodeMatters, Lda.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "LogSiteKey.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Updated 1 file(s).", result.stdout)
+            self.assertEqual(
+                source.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors.\n"
+                " * Copyright 2026 CodeMatters, Lda.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+            )
+
+    def test_third_party_notice_on_its_own_line_update_is_idempotent(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root, self.CODEMATTERS_LINE)
+            source = root / "LogSiteKey.kt"
+            current = (
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors.\n"
+                " * Copyright 2026 CodeMatters, Lda.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n"
+            )
+            source.write_text(current, encoding="utf-8")
+
+            result = self.run_script(root, "--year", "2026", "LogSiteKey.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Updated 0 file(s).", result.stdout)
+            self.assertEqual(source.read_text(encoding="utf-8"), current)
+
+    def test_holder_change_keeps_third_party_notice_on_its_own_line(self) -> None:
+        # The profile's holder changed since the header was stamped, so no
+        # line fits the profile: the last copyright line is the former
+        # holder's and is replaced, while the upstream notice above it stays.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root, self.CODEMATTERS_LINE)
+            source = root / "LogSiteKey.kt"
+            source.write_text(
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors.\n"
+                " * Copyright 2025, TeamDev. All rights reserved.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "LogSiteKey.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                source.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors.\n"
+                " * Copyright 2026 CodeMatters, Lda.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+            )
+
+    def test_holder_change_moves_third_party_segments_to_their_own_line(self) -> None:
+        # Regression test: the `2.0.0-M1` wave switched `logging` from the
+        # TeamDev profile to the CodeMatters one, and the `;`-separated
+        # Flogger credit was dropped. The segments ahead of the former holder
+        # become a notice of their own.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root, self.CODEMATTERS_LINE)
+            source = root / "ValueQueue.kt"
+            source.write_text(
+                "/*\n"
+                " * Copyright 2015, Google Inc.; 2023, The Flogger Authors;"
+                " 2025, TeamDev. All rights reserved.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "ValueQueue.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                source.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2015, Google Inc.; 2023, The Flogger Authors.\n"
+                " * Copyright 2026 CodeMatters, Lda.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+            )
+
+            rerun = self.run_script(root, "--year", "2026", "ValueQueue.kt")
+
+            self.assertEqual(rerun.returncode, 0, rerun.stderr)
+            self.assertIn("Updated 0 file(s).", rerun.stdout)
+
+    def test_indented_third_party_segments_are_retained(self) -> None:
+        # Extra space after the comment marker must not hide the credit.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root)
+            source = root / "AbstractLogger.kt"
+            source.write_text(
+                "/*\n"
+                " *  Copyright 2023, The Flogger Authors; 2025, TeamDev."
+                " All rights reserved.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "AbstractLogger.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                source.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2023, The Flogger Authors; 2026, TeamDev."
+                " All rights reserved.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+            )
+
+    def test_third_party_notice_is_retained_in_hash_and_xml_headers(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root, self.CODEMATTERS_LINE)
+            hash_source = root / "app.yml"
+            hash_source.write_text(
+                "# Copyright 2023, The Flogger Authors.\n"
+                "# Copyright 2025 CodeMatters, Lda.\n"
+                "#\n"
+                "# Licensed under the Apache License.\n"
+                "\n"
+                "key: value\n",
+                encoding="utf-8",
+            )
+            xml_source = root / "layout.xml"
+            xml_source.write_text(
+                "<!--\n"
+                "  ~ Copyright 2023, The Flogger Authors.\n"
+                "  ~ Copyright 2025 CodeMatters, Lda.\n"
+                "  ~\n"
+                "  ~ Licensed under the Apache License.\n"
+                "  -->\n"
+                "\n"
+                "<root/>\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "app.yml", "layout.xml")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Updated 2 file(s).", result.stdout)
+            self.assertEqual(
+                hash_source.read_text(encoding="utf-8"),
+                "# Copyright 2023, The Flogger Authors.\n"
+                "# Copyright 2026 CodeMatters, Lda.\n"
+                "#\n"
+                "# Licensed under the Apache License.\n"
+                "\n"
+                "key: value\n",
+            )
+            self.assertEqual(
+                xml_source.read_text(encoding="utf-8"),
+                "<!--\n"
+                "  ~ Copyright 2023, The Flogger Authors.\n"
+                "  ~ Copyright 2026 CodeMatters, Lda.\n"
+                "  ~\n"
+                "  ~ Licensed under the Apache License.\n"
+                "  -->\n"
+                "\n"
+                "<root/>\n",
+            )
+
+    def test_profile_with_two_copyright_lines_is_stamped_once(self) -> None:
+        # The profile's own second copyright line comes back with the notice
+        # and must not be carried over as well, or each run would repeat it.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(
+                root,
+                "Copyright ${today.year} ACME.&#10;"
+                "Copyright ${today.year} Widgets.",
+            )
+            source = root / "Widget.kt"
+            source.write_text(
+                "/*\n"
+                " * Copyright 2025 ACME.\n"
+                " * Copyright 2025 Widgets.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.widget\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "Widget.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                source.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2026 ACME.\n"
+                " * Copyright 2026 Widgets.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.widget\n",
+            )
+
+    def test_holder_change_replaces_a_single_notice(self) -> None:
+        # Without an upstream credit, the former holder's notice is replaced
+        # as before.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_derived_profile(root, self.CODEMATTERS_LINE)
+            source = root / "Plain.kt"
+            source.write_text(
+                "/*\n"
+                " * Copyright 2025, TeamDev. All rights reserved.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(root, "--year", "2026", "Plain.kt")
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                source.read_text(encoding="utf-8"),
+                "/*\n"
+                " * Copyright 2026 CodeMatters, Lda.\n"
+                " *\n"
+                " * Licensed under the Apache License.\n"
+                " */\n"
+                "\n"
+                "package io.spine.logging\n",
+            )
+
     def test_source_package_named_build_is_updated(self) -> None:
         # Regression test: `build` names both Gradle's output directory and an
         # ordinary source package (`io.spine.dependency.build`). Matching the
@@ -609,11 +899,14 @@ class UpdateCopyrightTest(unittest.TestCase):
             encoding="utf-8",
         )
 
-    @staticmethod
-    def write_derived_profile(root: Path) -> None:
-        # A profile shaped like the real TeamDev one: the holder and
-        # "All rights reserved." share the first line, so an upstream-derived
-        # header's third-party prefix sits inside that same line.
+    TEAMDEV_LINE = "Copyright ${today.year}, TeamDev. All rights reserved."
+    CODEMATTERS_LINE = "Copyright ${today.year} CodeMatters, Lda."
+
+    @classmethod
+    def write_derived_profile(cls, root: Path, first_line: str = TEAMDEV_LINE) -> None:
+        # A profile shaped like the real ones: the holder's line comes first,
+        # then the license. In the TeamDev one, the holder and "All rights
+        # reserved." share that line, so an upstream credit can sit inside it.
         copyright_dir = root / ".idea" / "copyright"
         copyright_dir.mkdir(parents=True)
         (copyright_dir / "profiles_settings.xml").write_text(
@@ -626,7 +919,7 @@ class UpdateCopyrightTest(unittest.TestCase):
             '<component name="CopyrightManager">'
             "<copyright>"
             '<option name="notice" value="'
-            "Copyright ${today.year}, TeamDev. All rights reserved."
+            f"{first_line}"
             "&#10;&#10;Licensed under the Apache License."
             '" />'
             "</copyright>"

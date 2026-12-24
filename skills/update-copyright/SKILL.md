@@ -27,15 +27,28 @@ description: >
 
 ## Third-party attribution
 
-Files derived from an upstream project carry that project's credit ahead of
-TeamDev's own, e.g. `Copyright 2023, The Flogger Authors; 2025, TeamDev. All rights reserved.`.
-The IntelliJ profile names a single holder, but re-stamping **preserves any
-holder listed ahead of the profile's own** — segments separated by `;` — and
-refreshes only the trailing (profile-holder) year, yielding
-`… The Flogger Authors; 2026, TeamDev. …`. This keeps the upstream attribution
-that Apache-2.0 §4(c) requires, instead of collapsing the line to a TeamDev-only
-notice. A header that carries only the profile's own holder is stamped exactly
-as before.
+Files derived from an upstream project credit it ahead of the profile holder's own notice,
+in one of two forms:
+
+- on a line of its own: `Copyright 2023, The Flogger Authors.` above
+  `Copyright 2026 CodeMatters, Lda.`;
+- as a segment ahead of the holder's on the same line, separated by `;`:
+  `Copyright 2023, The Flogger Authors; 2025, TeamDev. All rights reserved.`.
+
+Re-stamping **keeps every such credit** verbatim and refreshes only the profile holder's
+year. This keeps the upstream attribution that Apache-2.0 §4(c) requires, instead of
+collapsing the header to the profile's single-holder notice. A header that carries only the
+profile's own holder is stamped exactly as before. Only lines that begin with `Copyright` are
+carried over: the notice replaces any other attribution in the old header.
+
+When no copyright line fits the profile's first line (for example, because the profile's
+holder has changed since the header was stamped), the script takes the last copyright line
+for the former holder's and replaces it. Segments ahead of the former holder's on that line
+become a notice of their own: `Copyright 2023, The Flogger Authors; 2025, TeamDev. …`
+becomes `Copyright 2023, The Flogger Authors.` above the new holder's line. The rule is
+positional, so an upstream credit on the last copyright line is replaced. That happens when
+the credit is the header's only copyright line, or when it sits below the former holder's;
+check such files by hand.
 
 ## Files distributed by the `config` repository
 
