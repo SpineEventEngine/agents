@@ -45,6 +45,17 @@ One iteration:
      `gh pr merge <url> --auto --merge`.
    - `READY:config` → `./cascade ready config`: the same for the closing
      `config` PR.
+   - `FIX-PUBLISH:<r>` → `<r>`'s `publish.yml` run failed after its PR merged,
+     or never started (`status` links the run). A human fixes the cause, often
+     in `config`: list it under **Needed from you**.
+   - `REBUMP:<r>` → the base branch published the wave's version of `<r>`
+     first. A human merges the base branch into the wave branch, resolving a
+     `version.gradle.kts` conflict by the `bump-version` Conflict Rule: list it
+     under **Needed from you**.
+   - After either fix, once the user says it is done: `./cascade refresh <r>`
+     bumps `<r>` to a new version and exits 3 to ask for the rebuild. Take it
+     on through the `BUILD`, `PREPR`, and `SHIP` that `next` prints, and re-pin
+     each downstream repo with `./cascade refresh <downstream>`.
    - `CLOSE` → `./cascade close`, then `pre-pr` in `config`, then
      `./cascade close --ship`. The closing PR opens as a draft too:
      `WAIT-REVIEW:config` while its checks run, then `READY:config`.
@@ -66,7 +77,8 @@ One iteration:
    it with `./cascade ready config` and handle the exit as under `READY:<r>`.
 6. End every iteration with the status table plus a short **"Needed from you"**
    list (PRs awaiting review, the auto-merge lines of PRs marked ready this
-   iteration, drafts with a failed check, parks awaiting decisions).
+   iteration, drafts with a failed check, failed publishes and re-bumps
+   awaiting a human fix, parks awaiting decisions).
 
 Honesty rules: never advance state by memory — only `./cascade status` output
 counts; never report a repo done without its `published-remote` derivation; a
