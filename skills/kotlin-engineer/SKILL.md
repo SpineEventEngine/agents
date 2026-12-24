@@ -62,9 +62,10 @@ Kotlin/JDK/tooling baseline is unclear (see the Fast Path above):
   a number, or one of several arguments of the same type that could be swapped unnoticed.
   Do not name it when the name only repeats the variable, even if the types match:
   `FilterContext(operation, parent, field)`, not
-  `FilterContext(operation = operation, parent = parent, field = field)`. The number of
-  arguments alone is not a reason to name them. Java methods do not accept argument names; if
-  a value needs explaining there, put it in a `val` with a descriptive name.
+  `FilterContext(operation = operation, parent = parent, field = field)`. Keep a name that the call
+  needs, such as after a skipped default parameter. The number of arguments alone is not a reason
+  to name them. Where Kotlin does not accept names, as in calls to Java code or through function
+  types, put a value that needs explaining in a `val` with a descriptive name.
 - **Deprecated API only on the operator's explicit instruction.** When a human operator directs
   you to use a deprecated API, confine the call to the narrowest scope and suppress the warning
   right there — `@Suppress("DEPRECATION")` (`"DEPRECATION_ERROR"` for error-level) followed by
@@ -123,7 +124,7 @@ verdict — `APPROVE`, `APPROVE WITH CHANGES`, or `REQUEST CHANGES` — so orche
 Report a breach of a style rule — one about how the code reads, such as named arguments or
 the choice of a scope function — only if it does harm in the code under review, and name that harm
 in the finding. Otherwise, leave it out of both the findings and the verdict. Report every violation
-of the other rules. These are not style rules in this sense:
+of the other MUST DO / MUST NOT rules. These are not style rules in this sense:
 
 - Correctness and API design: null-safety, coroutines, `Flow`, error handling, immutability.
 - Conventions that are strict on purpose: deprecated API, "Main declaration first", comments on
